@@ -260,6 +260,7 @@ body.rv-split #kmapw{aspect-ratio:1}
         <div class="row"><label for="cCenter">핸들 자동 복원(키보드)</label><input id="cCenter" type="checkbox"></div>
         <div class="row"><label for="cProc">출발·종료 절차 연습 (안전띠·시동·주차브레이크)</label><input id="cProc" type="checkbox"></div>
         <div class="row"><label for="cVoice">음성 안내</label><input id="cVoice" type="checkbox"></div>
+        <div class="row"><label for="cVname">목소리</label><select id="cVname" style="max-width:220px"></select></div>
         <div class="row"><label for="cExamV">실제 시험처럼 짧은 음성 ("잠시 후 좌회전입니다")</label><input id="cExamV" type="checkbox"></div>
         <div class="row">
           <button class="btn" id="lSteer">핸들 축 지정</button>
@@ -340,7 +341,7 @@ const $=id=>document.getElementById(id);
 $('loadMsg').textContent='';
 
 /* ================= 설정 ================= */
-const DEF={proc:true,examV:false,fov:100,sigHud:true,rvMode:'off',rv:true,kkey:'',range:900,ratio:16,kbRate:200,center:true,voice:true,traffic:1,exam:true,mir:true,steerAx:0,steerInv:false,thrAx:-1,thrRest:0,thrFull:1,brkAx:-1,brkRest:0,brkFull:1,btnL:-1,btnR:-1};
+const DEF={vname:'',proc:true,examV:false,fov:100,sigHud:true,rvMode:'off',rv:true,kkey:'',range:900,ratio:16,kbRate:200,center:true,voice:true,traffic:1,exam:true,mir:true,steerAx:0,steerInv:false,thrAx:-1,thrRest:0,thrFull:1,brkAx:-1,brkRest:0,brkFull:1,btnL:-1,btnR:-1};
 let cfg=Object.assign({},DEF);
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('dc-a-cfg')||'{}'))}catch(e){}
 if(!cfg.v2){cfg.kbRate=280;cfg.ratio=16;cfg.v2=true}
@@ -352,6 +353,7 @@ syncUI();
 for(const [id,k,num] of [['cRange','range',1],['cRatio','ratio',1],['cKb','kbRate',1],['cCenter','center',0],['cVoice','voice',0],['cProc','proc',0],['cExamV','examV',0],['cExam','exam',0],['cMir','mir',0],['cRv','rv',0],['cFov','fov',1],['cSigHud','sigHud',0]]){
   $(id).addEventListener('change',e=>{cfg[k]=num?Math.max(+e.target.min,Math.min(+e.target.max,+e.target.value||DEF[k])):e.target.checked;save();syncUI();try{resize()}catch(_){}})}
 $('cTraffic').addEventListener('change',e=>{cfg.traffic=+e.target.value;save()});
+$('cVname').addEventListener('change',e=>{cfg.vname=e.target.value;save();try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance('이 목소리로 안내합니다.');u.lang='ko-KR';const v=pickVoice();if(v)u.voice=v;speechSynthesis.speak(u)}catch(_){}});
 const hot=window.claude&&window.claude.hot;
 if(hot){try{hot.snapshot&&hot.snapshot(()=>({cfg}));hot.ready&&hot.ready(d=>{if(d&&d.cfg){Object.assign(cfg,d.cfg);syncUI()}})}catch(e){}}
 
@@ -1118,9 +1120,13 @@ function resetCar(){const leg=CD.start.leg,s=START_S,nl0=NLleg(leg,s),q=at(s),[x
   $('toast').innerHTML='';updScore();setupTraffic()}
 
 /* 음성 */
-let voices=[];const lv=()=>{try{voices=speechSynthesis.getVoices().filter(v=>/ko/i.test(v.lang))}catch(e){}};
+let voices=[];
+// 기기마다 한국어 목소리 순서가 달라서, 여성 목소리를 우선 고정 (설정에서 직접 고를 수도 있음)
+const VPREF=[/yuna|유나/i,/google.*(한국|korean)/i,/sunhi|선희/i,/heami|해미/i,/sora|소라/i,/female|여성/i];
+function pickVoice(){if(cfg.vname){const v=voices.find(v=>v.name===cfg.vname);if(v)return v}for(const r of VPREF){const v=voices.find(v=>r.test(v.name));if(v)return v}return voices.find(v=>v.localService)||voices[0]}
+const lv=()=>{try{voices=speechSynthesis.getVoices().filter(v=>/^ko/i.test(v.lang)||/ko[-_]KR/i.test(v.lang));const sel=$('cVname');if(sel){sel.innerHTML='<option value="">자동 (여성 목소리 우선)</option>'+voices.map(v=>'<option'+(v.name===cfg.vname?' selected':'')+'>'+v.name.replace(/</g,'')+'</option>').join('')}}catch(e){}};
 try{lv();speechSynthesis.onvoiceschanged=lv}catch(e){}
-function say(t,urgent){if(!cfg.voice)return;try{if(urgent)speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';u.rate=1.05;if(voices[0])u.voice=voices[0];speechSynthesis.speak(u)}catch(e){}}
+function say(t,urgent){if(!cfg.voice)return;try{if(urgent)speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';u.rate=1.05;const pv=pickVoice();if(pv)u.voice=pv;speechSynthesis.speak(u)}catch(e){}}
 let AC=null;function tick(hi){if(!AC)return;try{const o=AC.createOscillator(),g=AC.createGain();o.type='square';o.frequency.value=hi?1300:900;g.gain.setValueAtTime(0.05,AC.currentTime);g.gain.exponentialRampToValueAtTime(0.0001,AC.currentTime+0.04);o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+0.05)}catch(e){}}
 
 /* 안내·채점 지점 (코스 정의에서 자동 생성, cp = 코스 진행 거리) */
