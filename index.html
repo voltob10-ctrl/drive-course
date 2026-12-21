@@ -845,7 +845,7 @@ function sideFurniture(){const canG=[],canY=[],canO=[];const trunk=[],br=[],ever
   for(const side of [1,-1])for(let s=6;s<LEN;s+=11+rnd()*3){if(SIGS.some(g=>Math.abs(s-g.s)<18)||BUS.some(b=>Math.abs(b.s-s)<8)||inJ(side,s,2.5))continue;const [x,z]=W(s,side*(eSide(side,s)+4.0));if(!clearOfRoad(x,z,s,13))continue;
     if(rnd()<0.18){ever.push(M4(x,2.6,z,0,1,1,1));trunk.push(M4(x,0.6,z,0,1,0.3,1));continue}
     trunk.push(M4(x,2.1,z));{const r_=rnd();if(r_<0.75){const sc=1.4+rnd()*0.9;(r_<0.35?canG:r_<0.6?canY:canO).push(M4(x,5.4+rnd()*0.6,z,rnd()*6,sc,sc*1.1,sc))}}for(let k=0;k<4;k++){const a=rnd()*6.28;br.push(M4(x+Math.cos(a)*0.5,4.6,z+Math.sin(a)*0.5,a,1,1,1,0,0.5+rnd()*0.3))}}
-  inst(tTrunk,lam(0x5e4b3c),trunk);{const cg=new THREE.IcosahedronGeometry(1.25,0);inst(cg,lam(0x6f8f4a),canG);inst(cg,lam(0xb9a43a),canY);inst(cg,lam(0xc07a3a),canO)}inst(tBr,lam(0x6a5646),br);inst(tCone,lam(0x3f5b3a),ever);
+  inst(tTrunk,lam(0x5e4b3c),trunk);{const cg=new THREE.IcosahedronGeometry(1.25,1);inst(cg,lam(0x6f8f4a),canG);inst(cg,lam(0xb9a43a),canY);inst(cg,lam(0xc07a3a),canO)}inst(tBr,lam(0x6a5646),br);inst(tCone,lam(0x3f5b3a),ever);
   const gPole=new THREE.CylinderGeometry(0.14,0.2,10,8),gArm=new THREE.BoxGeometry(2.2,0.12,0.12);let prev=null;
   for(let s=8;s<LEN;s+=36){if(SIGS.some(g=>Math.abs(s-g.s)<14)||inJ(1,s,1.5)){prev=null;continue}const q=at(s),[x,z]=W(s,eS(s)+3.3);if(!clearOfRoad(x,z,s,13)){prev=null;continue}pole.push(M4(x,5,z));const ry=Math.atan2(-q.nz,q.nx);arm.push(M4(x,9.3,z,ry));
     const pts=[-0.9,0,0.9].map(o=>[x+q.nx*o,9.35,z+q.nz*o]);if(prev)for(let k=0;k<3;k++)wires.push(...prev[k],...pts[k]);prev=pts}
