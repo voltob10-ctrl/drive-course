@@ -133,10 +133,29 @@ body.rv-split #kmapw{aspect-ratio:1}
 #touch button{width:60px;height:60px;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:rgba(10,16,28,.6);color:#fff;font-weight:900;font-size:14px;touch-action:none}
 #touch button.big{width:70px;height:80px;border-radius:14px}
 #touch button.act{background:rgba(255,196,0,.85);color:#111}
+#touch .gl{flex-direction:column;align-items:flex-start;gap:6px}
+#touch .gl .g:first-child button{width:58px;height:40px;border-radius:10px;font-size:11px;white-space:nowrap}
+@media (pointer:coarse),(max-height:520px){
+ #side,body.kk #side,body.rv-split #side{width:150px;right:8px}
+ #kmapw{aspect-ratio:1.05}
+ .kz button{width:28px;height:28px;font-size:15px}
+ #kcap{display:none}
+ #wdeg{display:none}
+ #cluster{width:min(52vh,40vw);padding:4px 8px}
+ #lane{font-size:11px}
+ #score{font-size:20px}#clock{font-size:11px}
+ #tools button{min-height:30px;font-size:11px}
+ #next{left:8px;max-width:calc(100vw - 180px);min-width:0;padding:5px 10px}
+ #nt{font-size:15px}
+ #touch button{width:54px;height:54px;font-size:12px}
+ #touch button.big{width:64px;height:64px}
+ #touch{bottom:4px}
+ #mL,#mR,body.kk #mL,body.kk #mR{top:46vh;width:clamp(80px,12vw,150px)}
+}
+#rot{z-index:12;align-items:center;text-align:center}
 </style>
 <div id="touch" class="hide">
-  <div class="g"><button id="tsL">◀ 핸들</button><button id="tsR">핸들 ▶</button></div>
-  <div class="g"><button id="tbL">◀ 깜빡</button><button id="tbR">깜빡 ▶</button></div>
+  <div class="g gl"><div class="g"><button id="tbL">◀ 깜빡</button><button id="tbR">깜빡 ▶</button></div><div class="g"><button id="tsL">◀ 핸들</button><button id="tsR">핸들 ▶</button></div></div>
   <div class="g"><button id="tBr" class="big">브레이크</button><button id="tAc" class="big">가속</button></div>
 </div>
 
@@ -266,6 +285,7 @@ body.rv-split #kmapw{aspect-ratio:1}
     <button class="btn" id="edCopy">복사</button>
   </div>
 </div>
+<div id="rot" class="ov hide"><div class="card" style="justify-items:center"><h1>휴대폰을 가로로 돌려 주세요</h1><p class="lead">세로 화면에서는 앞 유리·지도·버튼이 겹쳐서 보기 어려워요.</p><button class="go" id="bRot">그래도 계속</button></div></div>
 <div id="pause" class="ov hide" style="align-items:center">
   <div class="card" style="text-align:center;justify-items:center"><h1>일시정지</h1><button class="go" id="bResume">계속하기</button></div>
 </div>
@@ -380,7 +400,11 @@ const toGeo=(x,z)=>[ORG[0]-z/MLAT,ORG[1]+x/MLNG];
 let rpts=COURSE.route.map(G2W);
 {const ext=(a,b,len)=>{const dx=a[0]-b[0],dz=a[1]-b[1],l=Math.hypot(dx,dz)||1;return [a[0]+dx/l*len,a[1]+dz/l*len]};
   const L0=rpts.length;rpts=[ext(rpts[0],rpts[1],40)].concat(rpts,[ext(rpts[L0-1],rpts[L0-2],BASE.extEnd||90)])}
-const curve=new THREE.CatmullRomCurve3(rpts.map(([x,z])=>new THREE.Vector3(x,0,z)),false,'centripetal',0.5);
+const curve0=new THREE.CatmullRomCurve3(rpts.map(([x,z])=>new THREE.Vector3(x,0,z)),false,'centripetal',0.5);
+// 꺾이는 곳을 부드럽게 (반경 약 15m) — 차로 판정이 모서리에서 튀지 않게
+let SP=curve0.getSpacedPoints(Math.ceil(curve0.getLength()/2));
+for(let pass=0;pass<2;pass++){const W_=9,o=SP.map(v=>v.clone());for(let i=W_;i<SP.length-W_;i++){let x=0,z=0;for(let j=-W_;j<=W_;j++){x+=SP[i+j].x;z+=SP[i+j].z}o[i].set(x/(2*W_+1),0,z/(2*W_+1))}SP=o}
+const curve=new THREE.CatmullRomCurve3(SP,false,'centripetal',0.5);
 const LEN=curve.getLength(),N=Math.ceil(LEN/2),ds=LEN/N,P=curve.getSpacedPoints(N);
 function at(s){s=Math.max(0,Math.min(LEN-1e-6,s));const f=s/ds,i=Math.min(N-1,Math.floor(f)),u=f-i,a=P[i],b=P[i+1];
   const tx=b.x-a.x,tz=b.z-a.z,l=Math.hypot(tx,tz)||1;return {x:a.x+tx*u,z:a.z+tz*u,tx:tx/l,tz:tz/l,nx:-tz/l,nz:tx/l}}
@@ -406,6 +430,9 @@ const SIGS=SIGDEF.filter(d=>K[d[0]]).map((d,i)=>{const o=d[4]||{};return {key:d[
   s:ks(d[0]),lamps:[],peds:[],lastPh:''}});
 SIGS.forEach(g=>{g.slS=g.s-14;g.slN=g.s+14;if(g.sync){const o=SIGS.find(x=>x.key===g.sync);if(o)g.off=o.off+53}});
 SIGS.sort((a,b)=>a.s-b.s);
+SIGS.forEach(g=>{const a=at(g.s-25),b=at(g.s+25);g.corner=Math.acos(Math.max(-1,Math.min(1,a.tx*b.tx+a.tz*b.tz)))>0.6||(g.moveS!=='straight'&&g.moveS!=='uturn')||g.moveN!=='straight'});
+const nearSig=(s,r)=>SIGS.some(g=>Math.abs(s-g.s)<r);
+const laneZone=s=>SIGS.some(g=>Math.abs(s-g.s)<(g.corner?46:24));
 const SIGK=k=>SIGS.find(g=>g.key===k);
 const TURN=CD.turn||null;
 const SIG_U=SIGS.find(g=>g.moveS==='uturn')||null;
@@ -425,7 +452,7 @@ const START_S=CD.start.leg==='S'?ks(CD.start.key)+(CD.start.off||0):ks(CD.start.
 const TURN_S=TURN&&TURN.type==='uturn'?US:JFROM!=null?JFROM:null,NFROM=TURN&&TURN.type==='uturn'?US:JTO!=null?JTO:null;
 const SMAXS=SU!=null?SU-40:JFROM!=null?JFROM-40:LEN-40,SMAXN=SU!=null?SU-12:LEN-14;
 function cp(leg,s){if(L0==='N')return START_S-s;if(leg==='S')return s-START_S;return (TURN_S-START_S)+(NFROM-s)}
-const stepS=(leg,key,off)=>{const b=ks(key);if(off==='sl')return leg==='S'?b-14:b+14;if(off==='uz')return UZ[0];return leg==='S'?b+off:b-off};
+const stepS=(leg,key,off)=>{const b=ks(key);if(off==='sl')return leg==='S'?b-22:b+22;if(off==='uz')return UZ[0];return leg==='S'?b+off:b-off};
 const END_S=ks(CD.end.key),END_CP=cp(CD.end.leg,END_S);
 /* 어린이보호구역·지시속도 구간 */
 const ZONES=(CD.zones||[]).filter(k=>K[k]).map(k=>[ks(k)-30,ks(k)+30]);
@@ -709,7 +736,7 @@ function spawnRoute(v,init){for(let k=0;k<14;k++){const leg=rnd()<0.5?'S':'N';le
     const nl=Math.min(NLleg(leg,s),NLleg(leg,s+(leg==='S'?40:-40)));if(nl===1&&rnd()<0.6)continue;if(v.type==='bus'&&nl<3)continue;const lane=v.type==='bus'?nl:1+Math.floor(rnd()*nl);if(!freeAt(leg,lane,s,22,18,v))continue;
     placeRoute(v,leg,lane,s,init?v.vmax*0.6:v.vmax*0.85);return true}
   v.mode='idle';v.g.visible=false;return false}
-function spawnCross(v,init){const near=SIGS.filter(g=>!g.noBuild&&Math.abs(g.s-car.s)<380);if(!near.length){v.mode='idle';v.g.visible=false;return}
+function spawnCross(v,init){const near=SIGS.filter(g=>!g.noBuild&&!g.corner&&Math.abs(g.s-car.s)<380);if(!near.length){v.mode='idle';v.g.visible=false;return}
   for(let k=0;k<8;k++){const g=pick(near),dir=rnd()<0.5?1:-1,e={x:g.Nv.x*dir,z:g.Nv.z*dir},w=rnd()<0.5?1.75:5.25,q=init?-150+rnd()*260:-160+rnd()*40;
     if(Math.abs(q)<16)continue;
     if(VEH.some(o=>o.mode==='cross'&&o.cr.g===g&&o.cr.e.x*e.x+o.cr.e.z*e.z>0.9&&Math.abs(o.cr.w-w)<1&&Math.abs(o.cr.q-q)<14))continue;
@@ -730,21 +757,23 @@ function setupTraffic(){for(const v of VEH){scene.remove(v.g)}VEH.length=0;exam=
 
 function decide(v,g){const L=v.lane,mv=v.leg==='S'?g.moveS:g.moveN,nl=NLleg(v.leg,v.s);
   if(v.exam)return mv==='left'?'route-left':mv==='right'?'route-right':mv;
+  if(g.corner&&mv!=='uturn')return mv==='left'?'route-left':mv==='right'?'route-right':'straight';
   if(mv==='uturn')return L===1?(rnd()<0.6?'uturn':'left'):L===2?'left':'right';
   if(mv==='left')return L>2?'right':'route-left';
   if(mv==='right')return (L===1&&nl>=3)?'left':'route-right';
   if(v.type==='bus')return 'straight';
-  if(L===1&&rnd()<0.22)return 'left';if(L===nl&&L>1&&rnd()<0.22)return 'right';return 'straight'}
+  if(g.corner)return 'straight';if(L===1&&rnd()<0.22)return 'left';if(L===nl&&L>1&&rnd()<0.22)return 'right';return 'straight'}
 function nextSig(leg,s){let best=null,bd=1e9;for(const g of SIGS){const sl=leg==='S'?g.slS:g.slN,d=leg==='S'?sl-s:s-sl;if(d>-6&&d<bd){bd=d;best=g}}return best?{g:best,dist:bd}:null}
 function idm(v,v0,gap,vl){const a=1.7,b=2.6,s0=2.3,T=1.3;const ss=s0+Math.max(0,v*T+v*(v-vl)/(2*Math.sqrt(a*b)));
   return Math.max(-9,Math.min(a,a*(1-Math.pow(v/Math.max(v0,0.3),4)-(gap>0.05?(ss/gap)**2:400))))}
 
 function updRoute(v,dt){
-  const sg=v.leg==='S'?1:-1,p=sg*v.s;let gap=1e9,vl=0,v0=v.vmax;
+  const sg=v.leg==='S'?1:-1,p=sg*v.s;let gap=1e9,vl=0,v0=v.vmax;v.sigHold=false;
   for(const o of VEH){if(o===v||(o.mode!=='route'&&o.mode!=='park')||o.leg!==v.leg)continue;
     if(o.lane!==v.lane&&o.tl!==v.lane&&o.lane!==v.tl&&o.tl!==v.tl)continue;const dp=sg*o.s-p;if(dp<=0)continue;const gg=dp-(v.L+o.L)/2;if(gg<gap){gap=gg;vl=o.v}}
   for(const o of VEH)if(o.mode==='arc'&&v.leg==='N'&&o!==v){const dp=sg*o.s-p;if(dp>0&&dp<20&&v.lane<=2){const gg=dp-v.L/2-3;if(gg<gap){gap=gg;vl=0}}}
   if(car.leg===v.leg&&!(car.uStart&&!car.uDone)&&(Math.abs(car.d-lcd(v.leg,v.lane))<2.5||Math.abs(car.d-lcd(v.leg,v.tl))<2.5)){const dp=sg*car.s-p;if(dp>0){const gg=dp-(v.L+4.5)/2;if(gg<gap){gap=gg;vl=car.v}}}
+  {const pa=playerAhead(v);if(pa!=null&&pa<gap){gap=Math.max(0.05,pa);vl=car.v}}
   if(inZoneS(v.s)||inZoneS(v.s+sg*15))v0=Math.min(v0,7.8);
   if(NLleg(v.leg,v.s)===1)v0=Math.min(v0,11);
   // 시험차
@@ -761,17 +790,21 @@ function updRoute(v,dt){
     const ph=phase(g,tGame).k,mv=v.intent||'straight';
     if(mv==='uturn'){const du=US-v.s;if(v.lane!==1)v.tl=1;
       if((okMove('uturn',ph)||v.go)&&v.lane===1){v.go=true;if(du<3.2&&v.d<2.4){v.mode='arc';v.us=v.s;v.th=0;v.v=Math.min(Math.max(v.v,2),4);return}}
-      else{const gg=du-v.L/2+2.4;if(gg<gap){gap=Math.max(0.05,gg);vl=0}}}
+      else{const gg=du-v.L/2+2.4;v.sigHold=true;if(gg<gap){gap=Math.max(0.05,gg);vl=0}}}
     else if(mv==='route-right'){if(front<30&&front>-14)v0=Math.min(v0,5.5)}
     else if(mv==='right'){if(front<30)v0=Math.min(v0,5.5);if(front<0.5&&v.lane===3){startTurn(v,g,'right');return}}
     else{if(okMove(mv,ph)){if(front<12)v.go=true}
-      else if(!v.go){if(yelFor(mv,ph)&&front<v.v*v.v/6+1.5&&v.v>3)v.go=true;else if(front>-1.5&&front-1<gap){gap=Math.max(0.05,front-1);vl=0}}
+      else if(!v.go){if(yelFor(mv,ph)&&front<v.v*v.v/6+1.5&&v.v>3)v.go=true;else if(front>-1.5){v.sigHold=true;if(front-1<gap){gap=Math.max(0.05,front-1);vl=0}}}
       if(mv==='left'&&front<0.5&&v.lane<=2&&(v.go||okMove(mv,ph))){startTurn(v,g,'left');return}}}
   if(JFROM!=null&&v.leg==='S'&&v.s>=JFROM-v.L/2-1&&(v.go||!ns||ns.g.s<JFROM-20)){startJump(v);return}
   // 버스정류장
   if(v.type==='bus'&&v.lane===3)BUS.forEach((b,i)=>{if(b.leg!==v.leg||v.served[i])return;const dd=sg*(b.s-v.s);if(dd<-2||dd>60)return;
-    if(dd<1.5&&v.v<0.3){v.stopT+=dt;if(v.stopT>7){v.served[i]=1;v.stopT=0}}if(!v.served[i]&&dd<gap+v.L/2){gap=Math.max(0.05,dd);vl=0}});
+    if(dd<7&&v.v<0.5){v.stopT+=dt;if(v.stopT>7){v.served[i]=1;v.stopT=0}}if(!v.served[i]&&dd<gap+v.L/2){gap=Math.max(0.05,dd);vl=0}});
   if(v.mode==='park'){v.v=0;poseRoute(v,0,dt);return}
+  {const atSig=v.sigHold||(ns&&ns.dist-v.L/2<4&&ns.dist>-4);if(v.v<0.2&&!atSig&&v.mode==='route'&&gap<8)v.stuckT=(v.stuckT||0)+dt;else v.stuckT=0;
+   if(v.stuckT>14){v.stuckT=0;if(!v.exam){v.role==='cross'?spawnCross(v):spawnRoute(v);return}
+     const nl=NLleg(v.leg,v.s);for(const c2 of [v.lane-1,v.lane+1])if(c2>=1&&c2<=nl&&freeAt(v.leg,c2,v.s,10,8,v)){v.tl=c2;break}}}
+  if(v.exam)window.__eg={gap,vl,v0,ns:ns&&[ns.g.name,Math.round(ns.dist),v.intent,phase(ns.g,tGame).k,v.go]};
   const a=idm(v.v,v0,gap,vl);v.a=a;v.v=Math.max(0,v.v+a*dt);v.s+=sg*v.v*dt;
   // 차로변경
   {const nlA=Math.min(NLleg(v.leg,v.s),NLleg(v.leg,v.s+sg*35));if(v.tl>nlA)v.tl=Math.max(1,nlA)}
@@ -781,6 +814,8 @@ function updRoute(v,dt){
   else if(Math.abs(v.d-lcd(v.leg,v.tl))<LW/2)v.lane=v.tl;
   poseRoute(v,(v.d-prevd)/dt,dt);
   if(!v.exam&&(v.s<car.s-290||v.s>car.s+480||v.s<6||(v.leg==='S'&&v.s>SMAXS+70)))v.role==='cross'?spawnCross(v):spawnRoute(v)}
+function playerAhead(v){if(!running)return null;const fx=Math.cos(v.h),fz=Math.sin(v.h),rx=car.x-v.x,rz=car.z-v.z,al=rx*fx+rz*fz,lt=-rx*fz+rz*fx;
+  if(al>0&&al<35&&Math.abs(lt)<2.3)return al-(v.L+4.6)/2;return null}
 function poseRoute(v,dd,dt){const q=at(v.s),sg=v.leg==='S'?1:-1;v.x=q.x+q.nx*v.d;v.z=q.z+q.nz*v.d;
   const fx=sg*q.tx,fz=sg*q.tz;let h=Math.atan2(fz,fx);const lat=(sg>0?dd:-dd);h+=Math.atan2(lat,Math.max(v.v,1.5));v.h=h}
 function startTurn(v,g,kind){const sg=v.leg==='S'?1:-1,f={x:g.Tv.x*sg,z:g.Tv.z*sg},r=rot(f),e=kind==='right'?r:{x:-r.x,z:-r.z},re=rot(e),off=kind==='right'?5.25:(v.lane===2?5.25:1.75);
@@ -792,7 +827,7 @@ function startJump(v){const fx=Math.cos(v.h),fz=Math.sin(v.h),lane=Math.min(2,NL
   if(Math.abs(det)>0.2){const rx=P2.x-P0.x,rz=P2.z-P0.z,a=(rx*(-gz)-rz*(-gx))/det;P1={x:P0.x+fx*Math.max(2,Math.min(30,a)),z:P0.z+fz*Math.max(2,Math.min(30,a))}}else P1={x:(P0.x+P2.x)/2,z:(P0.z+P2.z)/2};
   let len=0,px=P0.x,pz=P0.z;for(let i=1;i<=10;i++){const t=i/10,x=(1-t)*(1-t)*P0.x+2*(1-t)*t*P1.x+t*t*P2.x,z=(1-t)*(1-t)*P0.z+2*(1-t)*t*P1.z+t*t*P2.z;len+=Math.hypot(x-px,z-pz);px=x;pz=z}
   v.mode='turn';v.bez={P0,P1,P2,t:0,len,jump:{s:st,lane}}}
-function updTurn(v,dt){const b=v.bez;v.v+=(Math.min(v.vmax,7)-v.v)*Math.min(1,dt*1.5);b.t+=v.v*dt/b.len;const t=Math.min(1,b.t);
+function updTurn(v,dt){const b=v.bez;const pa=playerAhead(v);if(pa!=null&&pa<6){v.v=Math.max(0,v.v-8*dt);v.a=-3;return}v.v+=(Math.min(v.vmax,7)-v.v)*Math.min(1,dt*1.5);b.t+=v.v*dt/b.len;const t=Math.min(1,b.t);
   v.x=(1-t)*(1-t)*b.P0.x+2*(1-t)*t*b.P1.x+t*t*b.P2.x;v.z=(1-t)*(1-t)*b.P0.z+2*(1-t)*t*b.P1.z+t*t*b.P2.z;
   const dx=2*(1-t)*(b.P1.x-b.P0.x)+2*t*(b.P2.x-b.P1.x),dz=2*(1-t)*(b.P1.z-b.P0.z)+2*t*(b.P2.z-b.P1.z);v.h=Math.atan2(dz,dx);v.a=0;
   if(b.t>=1){if(b.jump){if(!v.exam&&Math.abs(b.jump.s-car.s)>480){v.role==='cross'?spawnCross(v):spawnRoute(v);return}Object.assign(v,{mode:'route',leg:'N',s:b.jump.s,lane:b.jump.lane,tl:b.jump.lane,d:lcd('N',b.jump.lane),ig:null,go:false,intent:null});poseRoute(v,0,0);return}
@@ -801,7 +836,7 @@ function updArc(v,dt){const R=LW;v.th+=Math.max(v.v,3.5)*dt/R;v.v=Math.max(v.v,3
   v.s=v.us+R*Math.sin(th);v.d=lcd('S',1)-R+R*Math.cos(th);const q=at(v.s);v.x=q.x+q.nx*v.d;v.z=q.z+q.nz*v.d;
   const ds_=Math.cos(th),dd_=-Math.sin(th);v.h=Math.atan2(q.tz*ds_+q.nz*dd_,q.tx*ds_+q.nx*dd_);
   if(v.th>=Math.PI){v.mode='route';v.leg='N';v.lane=2;v.tl=2;v.d=lcd('N',2);v.s=v.us;v.ig=null;v.intent=null;v.go=false}}
-function updCross(v,dt){const c=v.cr;let gap=1e9,vl=0;
+function updCross(v,dt){const c=v.cr;let gap=1e9,vl=0;{const pa=playerAhead(v);if(pa!=null){gap=Math.max(0.05,pa);vl=car.v}}
   for(const o of VEH){if(o===v||o.mode!=='cross'||o.cr.g!==c.g)continue;if(o.cr.e.x*c.e.x+o.cr.e.z*c.e.z<0.9||Math.abs(o.cr.w-c.w)>1)continue;const dq=o.cr.q-c.q;if(dq>0){const gg=dq-(v.L+o.L)/2;if(gg<gap){gap=gg;vl=o.v}}}
   if(!c.out){const front=-14-c.q-v.L/2,ph=phase(c.g,tGame).k;
     if(ph==='XG'){if(front<12)v.go=true}else if(!v.go){if(ph==='XY'&&front<v.v*v.v/6+1.5&&v.v>3)v.go=true;else if(front>-1.5&&front-1<gap){gap=Math.max(0.05,front-1);vl=0}}
@@ -935,13 +970,13 @@ function step(dt){
   car.i=pr.i;car.prevS=car.s;car.s=pr.s;car.d=pr.d;car.prevCP=car.cp;car.cp=cp(car.leg,car.s);
   const q=pr.q,dot=Math.cos(car.h)*q.tx+Math.sin(car.h)*q.tz,kmh=car.v*3.6,box=inBox(car.s);
   const ce=eSide(car.d>=0?1:-1,car.s);
-  if(!box&&Math.abs(car.d)>ce+1.25){penalty('curb','연석 접촉 · 차로 이탈',10,6);const [x,z]=W(car.s,Math.sign(car.d)*(ce+1.1));car.x=x;car.z=z;car.v*=0.4}
+  if(!laneZone(car.s)&&Math.abs(car.d)>ce+1.25){penalty('curb','연석 접촉 · 차로 이탈',10,6);const [x,z]=W(car.s,Math.sign(car.d)*(ce+1.1));car.x=x;car.z=z;car.v*=0.4}
   if(box&&Math.abs(car.d)>60){const [x,z]=W(car.s,Math.sign(car.d)*60);car.x=x;car.z=z;car.v=0}
   if(car.s<1.5||car.s>LEN-1.5){car.v=0;const [x,z]=W(Math.max(2,Math.min(LEN-2,car.s)),car.d);car.x=x;car.z=z}
   updTraffic(dt);
   const hit=collide();
-  if(hit){if(hit==='ped')penalty('ped','보행자 충돌','실격',6);else{penalty('crash','다른 차와 충돌','실격',6);hit.v=0}
-    car.x-=Math.cos(car.h)*0.6;car.z-=Math.sin(car.h)*0.6;car.v=0}
+  if(hit){window.__lastHit=hit;if(hit==='ped')penalty('ped','보행자 충돌','실격',20);else{if(!hit.hitT||tGame-hit.hitT>20)penalty('crash'+VEH.indexOf(hit),'다른 차와 충돌','실격',20);hit.hitT=tGame;hit.v=0}
+    car.x-=Math.cos(car.h)*1.2;car.z-=Math.sin(car.h)*1.2;car.v=0}
   if(finished)return;
   if(!car.startChk&&car.v>1){car.startChk=true;if(tGame-car.tL>4)penalty('start','출발 시 왼쪽 방향지시등 미사용',5)}
   if(car.leg==='S'){
@@ -954,7 +989,8 @@ function step(dt){
     if(TURN&&TURN.type==='uturn'&&!car.uStart&&car.s>SIG_U.slS+1&&!car.fired.over){car.fired.over=1;penalty('over','유턴 지점 통과 · 코스 이탈','실격',99)}
   }else if(car.d>0.4&&!box&&!(car.jumped&&Math.abs(car.s-JTO)<30))penalty('center','중앙선 침범','실격',8);
   const ln=laneOf();
-  if(!box&&!(car.uStart&&!car.uDone)&&ln>=1&&ln<=3&&ln!==car.lane){
+  const lz=laneZone(car.s)||(car.uStart&&!car.uDone);if(!lz&&car.inLZ&&ln>=1&&ln<=3){car.lane=ln}car.inLZ=lz;
+  if(!lz&&ln>=1&&ln<=3&&ln!==car.lane){
     if(car.lane>=1&&car.lane<=3){const need=ln<car.lane?'L':'R',last=need==='L'?car.tL:car.tR;if(tGame-last>4)penalty('lc','진로변경 시 방향지시등 미사용',5,4)}
     car.lane=ln}
   const inZone=inZoneS(car.s);
@@ -1209,7 +1245,10 @@ $('steps').innerHTML=PREV.map(([n,g])=>{const [la,lo]=g;return '<a href="https:/
 function start(){$('ov').classList.add('hide');$('res').classList.add('hide');resetCar();running=true;paused=false;
   try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume&&AC.resume()}catch(e){}
   try{speechSynthesis.cancel()}catch(e){}
-  say('A코스 주행을 시작합니다. 왼쪽 방향지시등을 켜고 출발하세요.',true);toast('왼쪽 방향지시등(Q) 켜고 출발','info');layoutMirrors()}
+  say(CD.name+' 주행을 시작합니다. 왼쪽 방향지시등을 켜고 출발하세요.',true);checkRot();toast('왼쪽 방향지시등(Q) 켜고 출발','info');layoutMirrors()}
+const portraitTouch=()=>matchMedia('(orientation:portrait) and (pointer:coarse)').matches;
+function checkRot(){$('rot').classList.toggle('hide',!(running&&portraitTouch()&&!window.__rotOk))}
+addEventListener('resize',checkRot);$('bRot').onclick=()=>{window.__rotOk=true;checkRot()};
 function togglePause(){if(!running)return;paused=!paused;$('pause').classList.toggle('hide',!paused);try{paused?speechSynthesis.pause():speechSynthesis.resume()}catch(e){}}
 $('bGo').onclick=start;$('bAgain').onclick=start;
 $('bBack').onclick=()=>{$('res').classList.add('hide');running=true;finished=true};
