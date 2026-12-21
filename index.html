@@ -83,7 +83,22 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 #rvwrap{position:relative;width:100%;aspect-ratio:16/10;border-radius:8px;overflow:hidden;border:2px solid #fff;background:#222;cursor:pointer}
 #rvbox{position:absolute;inset:0}
 #rvcap{position:absolute;left:4px;bottom:3px;font-size:11px;background:rgba(0,0,0,.65);padding:1px 6px;border-radius:4px;pointer-events:none}
-#rvwrap.big{position:fixed;right:10px;top:10px;width:min(48vw,760px);z-index:6}
+#rvMode{position:absolute;left:6px;top:6px;z-index:3;min-height:32px;border:0;border-radius:6px;background:rgba(0,0,0,.7);color:#fff;font-weight:700;font-size:12px;padding:4px 8px}
+#rvcap{z-index:3}
+body.rv-big #rvwrap{position:fixed;right:10px;top:10px;width:min(52vw,860px);z-index:6;cursor:default}
+body.rv-split #gl,body.rv-split #cabin{width:58vw}
+body.rv-split #wheelw{left:29vw;width:min(60vh,30vw)}
+body.rv-split #cluster{left:29vw;width:min(42vh,22vw);bottom:calc(min(60vh,30vw)*0.17)}
+body.rv-split #mRear{left:calc(58vw*0.62);width:clamp(120px,14vw,260px)}
+body.rv-split #mR{right:calc(42vw + .6vw);width:clamp(80px,8vw,150px)}
+body.rv-split #mL{width:clamp(80px,8vw,150px)}
+body.rv-split #touch{right:42vw}
+body.rv-split #toast{left:29vw}
+body.rv-split #mm,body.rv-split #rv{display:none}
+body.rv-split #side{width:150px;right:calc(42vw + 10px);top:calc(1.6vh + clamp(120px,14vw,260px)/3.2 + 16px)}
+body.rv-split #rvwrap{position:fixed;right:0;top:0;width:42vw;height:100vh;aspect-ratio:auto;border-radius:0;border:0;border-left:4px solid #111;z-index:4;cursor:default}
+body.rv-split #rvcap{font-size:14px;left:10px;bottom:10px;padding:4px 10px}
+body.rv-split #rvMode{font-size:14px;left:10px;top:10px;min-height:40px;padding:6px 12px}
 body.kk #side{width:230px}
 body.kk #mm{width:124px;justify-self:end}
 #toast{position:fixed;left:50%;top:24%;transform:translateX(-50%);display:grid;gap:6px;pointer-events:none;width:min(520px,92vw)}
@@ -95,7 +110,7 @@ body.kk #mm{width:124px;justify-self:end}
 <div id="next"><div class="k">다음 지시</div><div id="nt">출발 준비</div><div id="nd"></div></div>
 <div id="side">
   <div class="box"><div id="score">100<small> 점</small></div><div id="clock">00:00 · 실격 없음</div></div>
-  <div id="rvwrap" class="hide" title="눌러서 크게/작게"><div id="rvbox"></div><div id="rvcap">카카오 로드뷰</div></div>
+  <div id="rvwrap" class="hide"><div id="rvbox"></div><div id="rvcap">카카오 로드뷰</div><button id="rvMode" type="button">화면 전환 (V)</button></div>
   <canvas id="mm" width="124" height="150"></canvas>
   <a id="rv" href="https://map.kakao.com" target="_blank" rel="noopener">이 지점 로드뷰 ↗</a>
   <div id="tools"><button id="bPause">일시정지</button><button id="bRe">처음부터</button></div>
@@ -159,7 +174,7 @@ body.kk #mm{width:124px;justify-self:end}
           <tr><td>핸들</td><td>← → (또는 A D). 놓으면 속도에 따라 핸들이 돌아옵니다</td></tr>
           <tr><td>가속 / 브레이크</td><td>↑ / ↓ (또는 W / S). 브레이크를 떼면 천천히 굴러갑니다(D단)</td></tr>
           <tr><td>방향지시등</td><td>Q 왼쪽 · E 오른쪽 (다시 누르면 끔, 회전 후 자동 복귀)</td></tr>
-          <tr><td>기타</td><td>Esc 일시정지 · M 음성 켜고 끄기</td></tr>
+          <tr><td>기타</td><td>Esc 일시정지 · M 음성 켜고 끄기 · V 로드뷰 화면 전환(분할/크게/작게)</td></tr>
           <tr><td>휴대폰</td><td>가로 화면에서 화면 버튼</td></tr>
           <tr><td>USB 핸들</td><td>핸들·페달을 꽂고 오른쪽에서 축을 지정</td></tr>
         </table>
@@ -255,7 +270,7 @@ const $=id=>document.getElementById(id);
 $('loadMsg').textContent='';
 
 /* ================= 설정 ================= */
-const DEF={rv:true,kkey:'',range:900,ratio:15,kbRate:420,center:true,voice:true,traffic:1,exam:true,mir:true,steerAx:0,steerInv:false,thrAx:-1,thrRest:0,thrFull:1,brkAx:-1,brkRest:0,brkFull:1,btnL:-1,btnR:-1};
+const DEF={rvMode:'split',rv:true,kkey:'',range:900,ratio:15,kbRate:420,center:true,voice:true,traffic:1,exam:true,mir:true,steerAx:0,steerInv:false,thrAx:-1,thrRest:0,thrFull:1,brkAx:-1,brkRest:0,brkFull:1,btnL:-1,btnR:-1};
 let cfg=Object.assign({},DEF);
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('dc-a-cfg')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('dc-a-cfg',JSON.stringify(cfg))}catch(e){}};
@@ -802,7 +817,7 @@ const car={};const pen=[];let score=100,dq=[],tGame=0,running=false,paused=false
 function resetCar(){const leg=CD.start.leg,s=START_S,nl0=NLleg(leg,s),q=at(s),[x,z]=W(s,lcd(leg,nl0));
   Object.assign(car,{x,z,h:leg==='S'?Math.atan2(q.tz,q.tx):Math.atan2(-q.tz,-q.tx),v:0,w:0,thr:0,brk:0,sL:false,sR:false,tL:-99,tR:-99,peak:false,i:Math.floor(s/ds),
     leg,s,prevS:s,d:lcd(leg,nl0),lane:nl0,crept:false,uStart:false,uDone:false,jumped:false,maxZ:0,cool:{},fired:{},startChk:false,cp:0,prevCP:0});car.cp=car.prevCP=cp(leg,s);
-  pen.length=0;score=100;dq=[];tGame=0;finished=false;ANN.forEach(a=>a.done=false);CHK.forEach(c=>c.done=false);INS.forEach(c=>c.done=false);
+  pen.length=0;score=100;dq=[];tGame=0;finished=false;ANN.forEach(a=>a.done=a.cp<car.cp+1);CHK.forEach(c=>c.done=c.cp<car.cp+1);INS.forEach(c=>c.done=c.cp<car.cp+1);
   $('toast').innerHTML='';updScore();setupTraffic()}
 
 /* 음성 */
@@ -984,10 +999,10 @@ function lamps(){for(const g of SIGS){const ph=phase(g,tGame),lp=LAMP[ph.k];
 const mirrors=[{id:'mRear',fov:20},{id:'mL',fov:28},{id:'mR',fov:28}].map(m=>{m.rt=new THREE.WebGLRenderTarget(384,128);m.cam=new THREE.PerspectiveCamera(m.fov,3,0.5,260);
   m.quad=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:m.rt.texture,side:THREE.DoubleSide}));return m});
 const ovScene=new THREE.Scene(),ovCam=new THREE.OrthographicCamera(0,1,0,-1,-1,1);mirrors.forEach(m=>ovScene.add(m.quad));
-function layoutMirrors(){const w=innerWidth,h=innerHeight;ovCam.left=0;ovCam.right=w;ovCam.top=0;ovCam.bottom=-h;ovCam.updateProjectionMatrix();
+function layoutMirrors(){const w=canvas.clientWidth||innerWidth,h=canvas.clientHeight||innerHeight;ovCam.left=0;ovCam.right=w;ovCam.top=0;ovCam.bottom=-h;ovCam.updateProjectionMatrix();
   for(const m of mirrors){const el=$(m.id),r=el.getBoundingClientRect(),b=7;const x=r.left+b,y=r.top+b,ww=Math.max(1,r.width-2*b),hh=Math.max(1,r.height-2*b);
     m.quad.position.set(x+ww/2,-(y+hh/2),0);m.quad.scale.set(-ww,hh,1);m.quad.visible=cfg.mir;m.cam.aspect=ww/hh;m.cam.updateProjectionMatrix();m.rt.setSize(Math.round(ww*1.2),Math.round(hh*1.2))}}
-function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.fov=w/h<1.2?62:52;cam.updateProjectionMatrix();layoutMirrors()}
+function resize(){const w=canvas.clientWidth||innerWidth,h=canvas.clientHeight||innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.fov=w/h<1.2?62:52;cam.updateProjectionMatrix();layoutMirrors()}
 addEventListener('resize',resize);resize();setTimeout(layoutMirrors,300);
 let mirFrame=0;
 function renderMirrors(){if(!cfg.mir)return;mirFrame++;const fx=Math.cos(car.h),fz=Math.sin(car.h),lx=fz,lz=-fx;
@@ -1023,11 +1038,16 @@ async function initKakao(){const key=kkey();if(!key){$('kst').textContent='카�
   try{await loadKakao(key);KAKAO=true;$('kst').textContent='카카오맵 연결됨';document.body.classList.add('kk');
     $('rvwrap').classList.toggle('hide',!cfg.rv);
     rv=new kakao.maps.Roadview($('rvbox'));rvc=new kakao.maps.RoadviewClient();
-    kakao.maps.event.addListener(rv,'init',()=>{rvReady=true});rvLast.x=1e9;
+    kakao.maps.event.addListener(rv,'init',()=>{rvReady=true});rvLast.x=1e9;applyRvMode();
   }catch(e){$('kst').textContent='카카오맵을 불러오지 못했어요. GitHub 주소에서 열었는지, 키와 JavaScript SDK 도메인 등록을 확인하세요.'}}
 $('cKey').addEventListener('change',e=>{cfg.kkey=e.target.value.trim();save();if(!KAKAO)initKakao()});
-$('cRv').addEventListener('change',()=>{if(KAKAO){$('rvwrap').classList.toggle('hide',!cfg.rv);rvLast.x=1e9;try{rv.relayout()}catch(e){}}});
-$('rvwrap').addEventListener('click',()=>{$('rvwrap').classList.toggle('big');setTimeout(()=>{try{rv.relayout()}catch(e){}},60)});
+$('cRv').addEventListener('change',()=>{if(KAKAO){$('rvwrap').classList.toggle('hide',!cfg.rv);applyRvMode()}});
+const RVM=['split','big','mini'],RVL={split:'화면 전환 (V) · 분할',big:'화면 전환 (V) · 크게',mini:'화면 전환 (V) · 작게'};
+function applyRvMode(){const on=KAKAO&&cfg.rv,m=on?cfg.rvMode:'mini';document.body.classList.toggle('rv-split',on&&m==='split');document.body.classList.toggle('rv-big',on&&m==='big');
+  $('rvMode').textContent=RVL[cfg.rvMode]||RVL.split;resize();setTimeout(()=>{resize();try{rv&&rv.relayout()}catch(e){}rvLast.x=1e9},80)}
+function cycleRv(){cfg.rvMode=RVM[(RVM.indexOf(cfg.rvMode)+1)%RVM.length];save();applyRvMode()}
+$('rvMode').addEventListener('click',e=>{e.stopPropagation();cycleRv()});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;if(e.key==='v'||e.key==='V')cycleRv()});
 const bearing=()=>((Math.atan2(Math.cos(car.h),-Math.sin(car.h))*180/Math.PI)+360)%360;
 function updRoadview(){if(!KAKAO||!cfg.rv||!rv)return;const now=performance.now()/1000,moved=Math.hypot(car.x-rvLast.x,car.z-rvLast.z);
   if(moved>12&&now-rvLast.t>0.8){rvLast.x=car.x;rvLast.z=car.z;rvLast.t=now;const [la,lo]=toGeo(car.x,car.z),pos=new kakao.maps.LatLng(la,lo);
