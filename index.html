@@ -907,7 +907,7 @@ for(const g of SIGS)if(!g.noBuild)for(const cs of [-10.4,10.4])for(const side of
   grp.add(new THREE.Mesh(new THREE.BoxGeometry(0.42,0.82,0.2),houseM));
   const r=new THREE.MeshBasicMaterial({map:mRedMan,color:0x331111}),gr=new THREE.MeshBasicMaterial({map:mGrnMan,color:0x113311});
   const a=new THREE.Mesh(new THREE.PlaneGeometry(0.32,0.32),r);a.position.set(0,0.19,0.11);grp.add(a);const b=new THREE.Mesh(new THREE.PlaneGeometry(0.32,0.32),gr);b.position.set(0,-0.19,0.11);grp.add(b);
-  scene.add(grp);const p=new THREE.Mesh(signPole,poleMat);p.scale.y=2.2;p.position.set(x,1.1,z);scene.add(p);g.peds.push({r,gr})}
+  scene.add(grp);const p=new THREE.Mesh(signPole,poleMat);p.scale.y=2.2;p.position.set(x,1.1,z);scene.add(p);g.peds.push({r,gr,cs})}
 
 /* ================= 차량 모델 ================= */
 const COLORS=[0xf3f3f1,0xf3f3f1,0xf3f3f1,0x18191b,0x18191b,0xb9bdc3,0xb9bdc3,0x6b7076,0x2a4d8f,0x8e1d1d,0xd8cdb5,0x30473a];
@@ -1009,11 +1009,18 @@ function updRoute(v,dt){
     if(mv==='uturn'){const du=US-v.s;if(v.lane!==1)v.tl=1;
       if((okMove('uturn',ph)||v.go)&&v.lane===1){v.go=true;if(du<3.2&&v.d<2.4){v.mode='arc';v.us=v.s;v.th=0;v.v=Math.min(Math.max(v.v,2),4);return}}
       else{const gg=du-v.L/2+2.4;v.sigHold=true;if(gg<gap){gap=Math.max(0.05,gg);vl=0}}}
-    else if(mv==='route-right'){if(front<30&&front>-14)v0=Math.min(v0,5.5)}
-    else if(mv==='right'){if(front<30)v0=Math.min(v0,5.5);if(front<0.5&&v.lane===3){startTurn(v,g,'right');return}}
+    else if(mv==='route-right'||mv==='right'){if(front<30&&front>-14)v0=Math.min(v0,5.5);
+      // 우회전: 적색이면 정지선에서 일시정지, 보행 녹색(진입 전 횡단보도)이면 대기
+      const red=!(ph==='G'||ph==='Y'||ph==='GL'||ph==='YS'),pedG=ph==='XG'||ph==='XY';
+      if(v.rsG!==g&&front>-1.5){if(!red&&!pedG){if(front<8)v.rsG=g}
+        else{if(front<2.6&&v.v<0.25)v.rsT=(v.rsT||0)+dt;else if(front>6)v.rsT=0;
+          if((v.rsT||0)>1.3&&!pedG)v.rsG=g;else{v.sigHold=true;if(front-1<gap){gap=Math.max(0.05,front-1);vl=0}}}}
+      if(mv==='right'&&front<0.5&&v.lane===3&&v.rsG===g){startTurn(v,g,'right');return}}
     else{if(okMove(mv,ph)){if(front<12)v.go=true}
       else if(!v.go){if(yelFor(mv,ph)&&front<v.v*v.v/6+1.5&&v.v>3)v.go=true;else if(front>-1.5){v.sigHold=true;if(front-1<gap){gap=Math.max(0.05,front-1);vl=0}}}
       if(mv==='left'&&front<0.5&&v.lane<=2&&(v.go||okMove(mv,ph))){startTurn(v,g,'left');return}}}
+  // 횡단보도에 보행자가 있거나 건너려 하면 앞에서 정지
+  for(const g of SIGS){if(g.noBuild||Math.abs(g.s-v.s)>60)continue;for(const cs of [-10.4,10.4]){const dp=sg*(g.s+cs)-p-2.6-v.L/2;if(dp<-2.4||dp>40)continue;if(pedOnCW(g,cs)&&dp<gap){gap=Math.max(0.05,dp);vl=0;v.sigHold=true}}}
   if(JFROM!=null&&v.leg==='S'&&v.s>=JFROM-v.L/2-1&&(v.go||!ns||ns.g.s<JFROM-20)){startJump(v);return}
   // 버스정류장
   if(v.type==='bus'&&v.lane===3)BUS.forEach((b,i)=>{if(b.leg!==v.leg||v.served[i])return;const dd=sg*(b.s-v.s);if(dd<-2||dd>60)return;
@@ -1062,14 +1069,23 @@ function updCross(v,dt){const c=v.cr;let gap=1e9,vl=0;{const pa=playerAhead(v);i
   const a=idm(v.v,v.vmax,gap,vl);v.a=a;v.v=Math.max(0,v.v+a*dt);c.q+=v.v*dt;
   const re=rot(c.e);v.x=c.g.C.x+c.e.x*c.q+re.x*c.w;v.z=c.g.C.z+c.e.z*c.q+re.z*c.w;v.h=Math.atan2(c.e.z,c.e.x);
   if(c.q>160||Math.abs(c.g.s-car.s)>440)v.role==='cross'?spawnCross(v):spawnRoute(v)}
+/* 횡단보도 보행 신호: 우회전해서 들어가는 쪽(우회전 후 횡단보도)은 차량 직진 신호와 함께 켜짐 */
+const pmv=g=>{if(!car.leg||(g.only&&g.only!==car.leg))return null;return car.leg==='S'?g.moveS:g.moveN};
+const cwMain=(g,cs)=>pmv(g)==='right'&&((car.leg==='S'&&cs>0)||(car.leg==='N'&&cs<0));
+function cwWalk(g,cs,ph){ph=ph||phase(g,tGame);const main=cwMain(g,cs);
+  if(main){const on=ph.k==='G'||ph.k==='GL';return {on,blink:on&&ph.rem<5&&(ph.k==='G'?!0:true)}}
+  const on=ph.k==='XG';return {on,blink:on&&ph.rem<6}}
+const cwHalf=(g,cs)=>Math.max(eS(g.s+cs),eN(g.s+cs));
+function pedOnCW(g,cs){const h=cwHalf(g,cs);return PEDS.some(p=>p.on&&p.sig===g&&p.cs===cs&&(p.wait>0||(Math.abs(p.d)<h+1.2&&!(p.dir*p.d>h+0.2))))}
 function updPeds(dt){
-  for(const g of SIGS){if(Math.abs(g.s-car.s)>300){g.lastPh='';continue}const ph=phase(g,tGame);
-    if(ph.k==='XG'&&g.lastPh&&g.lastPh!=='XG')for(const cs of [-10.4,10.4]){const n=Math.floor(rnd()*4);for(let i=0;i<n;i++){const p=PEDS.find(x=>!x.on);if(!p)break;
-      const dir=rnd()<0.5?1:-1;Object.assign(p,{on:true,s:g.s+cs+(rnd()-0.5)*2.6,d:-dir*(13+rnd()*1.5),dir,v:1.0+rnd()*0.6,ph:rnd()*6,wait:rnd()*3});p.g.visible=true}}
-    g.lastPh=ph.k}
+  for(const g of SIGS){if(g.noBuild)continue;if(Math.abs(g.s-car.s)>300){g.lastW={};continue}g.lastW=g.lastW||{};const ph=phase(g,tGame);
+    for(const cs of [-10.4,10.4]){const w=cwWalk(g,cs,ph).on,was=g.lastW[cs];g.lastW[cs]=w;if(!w||was!==false)continue;
+      const busy=pmv(g)==='right'&&Math.abs(g.s-car.s)<160,n=busy?(rnd()<0.72?1+Math.floor(rnd()*3):0):Math.floor(rnd()*4);
+      for(let i=0;i<n;i++){const p=PEDS.find(x=>!x.on);if(!p)break;const h=cwHalf(g,cs),dir=rnd()<0.5?1:-1;
+        Object.assign(p,{on:true,sig:g,cs,s:g.s+cs+(rnd()-0.5)*2.6,d:-dir*(h+2.2+rnd()*1.2),dir,v:1.0+rnd()*0.6,ph:rnd()*6,wait:rnd()*(busy?6:3)});p.g.visible=true}}}
   for(const p of PEDS){if(!p.on)continue;if(p.wait>0){p.wait-=dt}else{p.d+=p.dir*p.v*dt;p.ph+=dt*8}
     const q=at(p.s),[x,z]=W(p.s,p.d);p.g.position.set(x,Math.abs(Math.sin(p.ph))*0.05,z);p.g.rotation.y=Math.atan2(p.dir*q.nx,p.dir*q.nz);
-    if(Math.abs(p.d)>14&&p.dir*p.d>0){p.on=false;p.g.visible=false}}}
+    const h=p.sig?cwHalf(p.sig,p.cs):12;if(Math.abs(p.d)>h+2.4&&p.dir*p.d>0){p.on=false;p.g.visible=false}}}
 function updTraffic(dt){for(const v of VEH){
     if(v.mode==='idle'){if(rnd()<dt*0.5)v.role==='cross'?spawnCross(v):spawnRoute(v);continue}
     if(v.mode==='route'||v.mode==='park')updRoute(v,dt);else if(v.mode==='turn')updTurn(v,dt);else if(v.mode==='arc')updArc(v,dt);else if(v.mode==='cross')updCross(v,dt);
@@ -1233,6 +1249,20 @@ function step(dt){
     if(!okMove(mv,ph))penalty('sig'+leg+g.name,g.name+' 신호 위반','실격',99);
     if(mv==='left'&&tGame-car.tL>4)penalty('turnL'+g.name,'좌회전 시 방향지시등 미사용',5);
     if(mv==='right'&&tGame-car.tR>4)penalty('turnR'+g.name,'우회전 시 방향지시등 미사용',5)}
+  /* 우회전·보행자 보호 (2023 개정 규칙) */
+  for(const g of SIGS){if(g.noBuild)continue;const mv=pmv(g);
+    if(mv==='right'){const sl=car.leg==='S'?g.slS:g.slN,dl=car.leg==='S'?sl-car.s:car.s-sl;
+      if(dl>-1.5&&dl<9&&Math.abs(car.v)<0.3)car.rStop=g;
+      if(dl>40&&dl<48&&car.fired['rv'+g.name]==null){const ph=phase(g,tGame).k,red=!(ph==='G'||ph==='Y'||ph==='GL'||ph==='YS');car.fired['rv'+g.name]=1;
+        say(red?'앞 신호가 빨간불입니다. 우회전은 정지선 앞에서 완전히 멈춘 뒤, 보행자가 없으면 서행하며 하세요.':'초록불 우회전입니다. 우회전한 뒤 횡단보도에 사람이 있거나 건너려 하면 다 건널 때까지 멈추세요.')}
+      if(crossed(car.leg,sl)){const ph=phase(g,tGame).k,red=!(ph==='G'||ph==='Y'||ph==='GL'||ph==='YS');
+        if(red&&car.rStop!==g)penalty('rRed'+g.name,g.name+' 적색 신호 우회전: 정지선 앞 일시정지 안 함',10,30);
+        if(ph==='XG'||ph==='XY')penalty('rPed'+g.name,g.name+' 보행자 녹색 신호 중 횡단보도 진입',10,30)}
+      const dc=Math.abs(car.s-g.s);if(dc<13&&kmh>20)penalty('rSlow'+g.name,'우회전 시 서행 위반 ('+Math.round(kmh)+'km/h)',5,30);
+      if(dc>30&&car.rStop===g&&(car.leg==='S'?car.s>g.s:car.s<g.s))car.rStop=null}
+    for(const cs of [-10.4,10.4]){const x=g.s+cs;
+      if(crossed(car.leg,x)&&pedOnCW(g,cs))penalty('ped'+g.name+cs,g.name+' 횡단보도 보행자 보호의무 위반 (보행자가 건너는/건너려는 중 통과)','실격',20);
+      const ahead=car.leg==='S'?x-car.s:car.s-x;if(ahead>4&&ahead<22&&Math.abs(car.v)>2&&pedOnCW(g,cs)&&!car.fired['pw'+g.name+cs+Math.floor(tGame/20)]){car.fired['pw'+g.name+cs+Math.floor(tGame/20)]=1;say('횡단보도에 보행자가 있습니다. 정지하세요.',true);toast('보행자 있음 · 정지','info')}}}
   const crossedCP=x=>car.prevCP<x&&car.cp>=x;
   for(const a of ANN)if(!a.done&&crossedCP(a.cp)){a.done=true;say(a.t)}
   for(const c of CHK)if(!c.done&&crossedCP(c.cp)){c.done=true;c.fn()}
@@ -1276,8 +1306,7 @@ function hud(dt){
     const [la,lo]=toGeo(car.x,car.z);$('rv').href='https://map.kakao.com/link/roadview/'+la.toFixed(6)+','+lo.toFixed(6);drawMap()}}
 function lamps(){for(const g of SIGS){const ph=phase(g,tGame),lp=LAMP[ph.k];
     for(const L of g.lamps)L.forEach((o,i)=>{o.m.color.setHex(lp[i]?(i===2?0xffffff:ON[i]):OFF[i]);if(i===2&&lp[i])o.m.color.setHex(0x9bffb8);o.gl.visible=!!lp[i]});
-    const walk=ph.k==='XG'&&(ph.rem>6||Math.floor(ph.rem*2)%2===0);
-    for(const p of g.peds){p.r.color.setHex(walk?0x331111:0xff4a3a);p.gr.color.setHex(walk?0x4dff7a:0x113311)}}}
+    for(const p of g.peds){const w=cwWalk(g,p.cs,ph),walk=w.on&&(!w.blink||Math.floor(ph.rem*2)%2===0);p.r.color.setHex(walk?0x331111:0xff4a3a);p.gr.color.setHex(walk?0x4dff7a:0x113311)}}}
 
 /* ================= 거울 ================= */
 const mirrors=[{id:'mRear',fov:20},{id:'mL',fov:28},{id:'mR',fov:28}].map(m=>{m.rt=new THREE.WebGLRenderTarget(384,128);m.cam=new THREE.PerspectiveCamera(m.fov,3,0.5,260);
