@@ -127,13 +127,13 @@ body.kk #mL,body.kk #mR{top:61vh}
 .kcar{width:30px;height:30px;transition:transform .15s linear}.kcar svg{width:100%;height:100%;display:block}
 .knext{background:#d7261e;color:#fff;font:700 11px 'Noto Sans KR',sans-serif;padding:2px 6px;border-radius:6px;white-space:nowrap;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.4)}
 body.rv-split #kmapw{aspect-ratio:1}
-#proc{position:fixed;left:clamp(60px,7vw,90px);top:128px;width:min(290px,40vw);background:rgba(14,19,24,.9);color:#fff;border-radius:10px;padding:8px 9px;z-index:6;font-size:14px;box-shadow:0 4px 16px rgba(0,0,0,.35)}
+#proc{position:fixed;left:clamp(60px,7vw,90px);top:128px;width:min(250px,36vw);background:rgba(14,19,24,.9);color:#fff;border-radius:10px;padding:8px 9px;z-index:6;font-size:14px;box-shadow:0 4px 16px rgba(0,0,0,.35)}
 #proc .ph{font-weight:800;font-size:15px;margin:0 2px 5px}#proc .pn{font-size:12px;opacity:.75;margin:5px 2px 0;line-height:1.35}
 #proc .it{display:flex;align-items:center;gap:8px;padding:5px 7px;margin:3px 0;border-radius:7px;background:rgba(255,255,255,.08);cursor:pointer;user-select:none}
 #proc .it .c{width:18px;height:18px;border-radius:50%;border:2px solid #9aa5ad;flex:none;display:grid;place-items:center;font-size:12px;font-weight:900}
 #proc .it.ok .c{background:#2fbf71;border-color:#2fbf71}#proc .it.ok .tx{opacity:.6}#proc .it .kk{margin-left:auto;font:700 11px monospace;background:rgba(255,255,255,.16);padding:1px 6px;border-radius:5px}
 #proc .it.opt .tx::after{content:' (학원 권장)';font-size:11px;opacity:.6}#proc .it.need{outline:2px solid #ffcf33}
-@media (pointer:coarse),(max-height:520px){#proc{top:46%;left:50%;transform:translate(-50%,-50%);width:min(470px,54vw);font-size:11.5px;padding:6px}#procL{display:grid;grid-template-columns:1fr 1fr;gap:3px}#proc .it{padding:5px 6px;margin:0}#proc .it .kk{display:none}#proc .pn{display:none}#proc .ph{font-size:13px}}
+@media (pointer:coarse),(max-height:520px){#proc{top:84px;left:8px;width:min(340px,42vw);font-size:11px;padding:5px;opacity:.94}#procL{display:grid;grid-template-columns:1fr 1fr;gap:3px}#proc .it{padding:4px 5px;margin:0;gap:5px}#proc .it .c{width:14px;height:14px;font-size:10px}#proc .it .kk{display:none}#proc .pn{display:none}#proc .ph{font-size:13px}}
 #toast{position:fixed;left:50%;top:24%;transform:translateX(-50%);display:grid;gap:6px;pointer-events:none;width:min(520px,92vw)}
 #toast div{background:rgba(215,38,30,.94);border-radius:10px;padding:9px 14px;font-weight:700;text-align:center;font-size:16px;box-shadow:0 6px 20px rgba(0,0,0,.35)}
 #toast div.ok{background:rgba(11,107,58,.94)}
@@ -1139,9 +1139,9 @@ INS.sort((a,b)=>a.cp-b.cp);STEPS.sort((a,b)=>a.cp-b.cp);
 /* 채점 */
 const toastBox=$('toast');
 function toast(t,cls){const d=document.createElement('div');d.textContent=t;if(cls)d.className=cls;toastBox.appendChild(d);setTimeout(()=>d.remove(),3400);while(toastBox.children.length>3)toastBox.firstChild.remove()}
-function penalty(code,msg,pts,cool){const now=tGame;if(car.cool[code]!=null&&now-car.cool[code]<(cool||6))return;car.cool[code]=now;
+function penalty(code,msg,pts,cool){const now=tGame;if(pts==='실격'&&car.dqGrace&&now<car.dqGrace&&(code==='center'||code==='curb'))return;if(car.cool[code]!=null&&now-car.cool[code]<(cool||6))return;car.cool[code]=now;
   pen.push({t:now,msg,pts});if(pts==='실격'){dq.push(msg);say('실격. '+msg,true);showDq(msg)}else{score-=pts;toast('-'+pts+'점 · '+msg);say(msg+'. '+pts+'점 감점')}updScore()}
-function showDq(msg){if(!running)return;paused=true;keys['arrowup']=keys['w']=false;$('dqMsg').textContent=msg;$('dqCnt').textContent=dq.length>1?'(이번 주행 실격 '+dq.length+'건)':'';$('dqm').classList.remove('hide')}
+function showDq(msg){if(!running)return;paused=true;keys['arrowup']=keys['w']=false;for(const k in touch)touch[k]=false;document.querySelectorAll('#touch .act').forEach(b=>b.classList.remove('act'));car.lastDq=msg;$('dqMsg').textContent=msg;$('dqCnt').textContent=dq.length>1?'(이번 주행 실격 '+dq.length+'건)':'';$('dqm').classList.remove('hide')}
 function updScore(){$('score').innerHTML=Math.max(0,score)+'<small> 점</small>'}
 function laneMust(n,what){const nl=NLleg(car.leg,car.s),ok=n==='R'?car.lane===nl:Array.isArray(n)?n.includes(car.lane):car.lane===n;
   if(ok)toast(what+' 통과','ok');else penalty('lane'+what,what+' 차로 위반 (현재 '+(car.lane>0&&car.lane<4?car.lane+'차로':'차로 밖')+')',7)}
@@ -1205,8 +1205,8 @@ function readInput(dt){
   car.w=Math.max(-half,Math.min(half,car.w))}
 
 /* ================= 출발·종료 절차 ================= */
-const PSTART=[['belt','안전띠 착용','B'],['seat','좌석·거울 조정','J'],['brake','브레이크 밟기 (누른 채 유지)','↓'],['eng','시동 걸기 (브레이크 밟은 채)','I'],['hz','비상등 켜기','H',1],['pb','주차브레이크 내리기','K'],['gear','기어 D (브레이크 밟은 채)','4'],['look','좌우·뒤 살피기','C'],['sig','비상등 끄고 왼쪽 깜빡이 → 출발','Q']];
-const PEND=[['ehz','비상등 켜기','H',1],['ep','기어 P (브레이크 밟은 채)','1'],['epb','주차브레이크 채우기','K'],['eoff','시동 끄기 → 시험 종료','I']];
+const PSTART=[['belt','안전띠','B'],['eng','브레이크 밟고 시동','I'],['pb','주차브레이크 해제','K'],['gear','기어 D','4'],['look','좌우·뒤 확인','C'],['sig','왼쪽 깜빡이 → 출발','Q']];
+const PEND=[['ep','기어 P','1'],['epb','주차브레이크','K'],['eoff','시동 끄기 → 종료','I']];
 const atEnd=()=>car.leg===CD.end.leg&&car.cp>=END_CP-18&&Math.abs(car.v)<0.2;
 function procDone(id){switch(id){case 'belt':return car.belt;case 'seat':return car.seat;case 'brake':return car.brk>0.2;case 'eng':return car.eng;case 'hz':return car.hzStart;
   case 'pb':return !car.pb;case 'gear':return car.gear==='D';case 'look':return car.look;case 'sig':return car.sL&&!car.hz;
@@ -1232,13 +1232,13 @@ function procUI(){const box=$('proc');if(!cfg.proc||!running){if(!box.classList.
   $('procT').textContent=endMode?'종료 절차':'출발 전 점검';
   const firstTodo=L.find(([id,,,opt])=>!opt&&!procDone(id));
   $('procL').innerHTML=L.map(([id,t,k,opt])=>{const ok=procDone(id);return '<div class="it'+(ok?' ok':'')+(opt?' opt':'')+(firstTodo&&firstTodo[0]===id?' need':'')+'" data-id="'+id+'"><span class="c">'+(ok?'✓':'')+'</span><span class="tx">'+t+'</span><span class="kk">'+k+'</span></div>'}).join('');
-  $('procN').textContent=endMode?'순서는 자유. 기어 P와 주차브레이크를 먼저, 시동은 마지막에.':'순서는 자유. 단, 시동·기어 변경은 브레이크를 밟은 채로. 휴대폰은 항목을 눌러요.'}
+  $('procN').textContent=endMode?'비상등(H)은 학원 권장. 시동은 마지막에.':'시동·기어는 브레이크(↓)를 밟은 채로. 좌석·거울 조정과 비상등은 실제 시험 때 해 주세요.'}
 $('proc').addEventListener('pointerdown',e=>{const it=e.target.closest('.it');if(!it)return;e.preventDefault();const id=it.dataset.id;if(id==='brake'){toast('브레이크 버튼(↓)을 누른 채 다른 항목을 하세요','info');return}procAct(id)});
 function procStep(dt){if(!cfg.proc)return;
   if(car.hz&&!car.startChk)car.hzStart=true;
   if(!car.endPh&&atEnd()&&car.startChk){car.endPh=true;procSig='';say(cfg.examV?'종료 지점입니다.':'종료 지점입니다. 비상등을 켜고, 브레이크를 밟은 채 기어를 P로, 주차브레이크를 채운 뒤 시동을 끄세요.')}
   if(car.pb&&car.eng&&(car.gear==='D'||car.gear==='R')&&car.thr>0.3){car.pbPush+=dt;if(car.pbPush>1.2){penalty('pb','주차브레이크 미해제 (풀지 않고 출발 시도)',10,30);car.pb=false;toast('주차브레이크를 풀었어요 (K)','info')}}else car.pbPush=Math.max(0,car.pbPush-dt)}
-function procOnStart(){if(!cfg.proc)return;if(!car.belt)penalty('belt','좌석안전띠 미착용','실격',999);if(!car.look)penalty('look','출발 전 안전 미확인 (좌우·뒤를 살피지 않음)',7);if(!car.seat)toast('좌석·거울 조정도 출발 전에 해 두세요','info')}
+function procOnStart(){if(!cfg.proc)return;if(!car.belt)penalty('belt','좌석안전띠 미착용','실격',999);if(!car.look)penalty('look','출발 전 안전 미확인 (좌우·뒤를 살피지 않음)',7);}
 /* ================= 매 프레임 ================= */
 const crossed=(leg,x)=>car.leg===leg&&(leg==='S'?car.prevS<x&&car.s>=x:car.prevS>x&&car.s<=x);
 function laneOf(){const off=car.leg==='S'?car.d:-car.d;if(off<=0)return 0;const l=Math.ceil(off/LW);return l>NLleg(car.leg,car.s)?4:l}
@@ -1583,14 +1583,21 @@ const portraitTouch=()=>matchMedia('(orientation:portrait) and (pointer:coarse)'
 function checkRot(){$('rot').classList.toggle('hide',!(running&&portraitTouch()&&!window.__rotOk))}
 addEventListener('resize',checkRot);$('bRot').onclick=()=>{window.__rotOk=true;checkRot()};
 function togglePause(){if(!running)return;paused=!paused;$('pause').classList.toggle('hide',!paused);try{paused?speechSynthesis.pause():speechSynthesis.resume()}catch(e){}}
-$('bGo').onclick=start;$('bAgain').onclick=start;
-$('bBack').onclick=()=>{$('res').classList.add('hide');running=true;finished=true};
+$('bGo').onclick=start;tapBtn('bAgain',start);
+tapBtn('bBack',()=>{$('res').classList.add('hide');running=true;finished=true});
 $('bResume').onclick=togglePause;
-$('bDqGo').onclick=()=>{$('dqm').classList.add('hide');paused=false;last=performance.now()};
-$('bDqRe').onclick=()=>{$('dqm').classList.add('hide');start()};
-$('bDqRes').onclick=()=>{$('dqm').classList.add('hide');paused=false;finished=true;showResult('실격')};$('bPause').onclick=togglePause;
+// 휴대폰(사파리)에서 눌림이 씹히지 않도록 pointerup에서도 처리 (한 번만 실행)
+function tapBtn(id,fn){const b=$(id);let lastT=0;const run=e=>{const n=performance.now();if(n-lastT<500)return;lastT=n;if(e){e.preventDefault();e.stopPropagation()}fn()};
+  b.style.touchAction='manipulation';b.addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')run(e)});b.addEventListener('click',run)}
+function dqContinue(){$('dqm').classList.add('hide');
+  // 차로를 벗어나 실격됐으면 원래 차로 가운데로 되돌려 같은 실격이 반복되지 않게
+  if(/중앙선|차로|연석|이탈/.test(car.lastDq||'')){const lane=Math.max(1,Math.min(NLleg(car.leg,car.s),car.lane||1)),q=at(car.s),[x,z]=W(car.s,lcd(car.leg,lane));car.x=x;car.z=z;car.d=lcd(car.leg,lane);car.lane=lane;car.h=car.leg==='S'?Math.atan2(q.tz,q.tx):Math.atan2(-q.tz,-q.tx);car.w=0;car.v=0}
+  car.dqGrace=tGame+3;paused=false;last=performance.now()}
+tapBtn('bDqGo',dqContinue);
+tapBtn('bDqRe',()=>{$('dqm').classList.add('hide');paused=false;start()});
+tapBtn('bDqRes',()=>{$('dqm').classList.add('hide');paused=false;finished=true;showResult('실격')});$('bPause').onclick=togglePause;
 $('bRe').onclick=()=>{paused=false;$('pause').classList.add('hide');start()};
-window.__dbg={procAct,scene,P,N,R,car,VEH,SIGS,phase,get t(){return tGame},set t(v){tGame=v},step,start,keys,cfg,PEDS,W,at,lcd,pen,teleport(s,lane,leg){leg=leg||'S';const q=at(s),[x,z]=W(s,lcd(leg,lane));car.x=x;car.z=z;car.s=s;car.prevS=s;car.d=lcd(leg,lane);car.i=Math.floor(s/ds);car.lane=lane;car.leg=leg;car.h=leg==='S'?Math.atan2(q.tz,q.tx):Math.atan2(-q.tz,-q.tx);car.v=0;car.startChk=true;for(const v of VEH){if(v.role!=='exam'&&v.mode!=='idle'){v.role==='cross'?spawnCross(v,true):spawnRoute(v,true)}}},sim(n,dt){for(let i=0;i<n;i++)step(dt||1/30)},cp,END_CP,STEPS,INS,CID,cpTo(c){if(L0==='N')return ['N',START_S-c];const t=TURN_S-START_S;return c<=t?['S',START_S+c]:['N',NFROM-(c-t)]},get exam(){return exam}};
+window.__dbg={penalty,procAct,scene,P,N,R,car,VEH,SIGS,phase,get t(){return tGame},set t(v){tGame=v},step,start,keys,cfg,PEDS,W,at,lcd,pen,teleport(s,lane,leg){leg=leg||'S';const q=at(s),[x,z]=W(s,lcd(leg,lane));car.x=x;car.z=z;car.s=s;car.prevS=s;car.d=lcd(leg,lane);car.i=Math.floor(s/ds);car.lane=lane;car.leg=leg;car.h=leg==='S'?Math.atan2(q.tz,q.tx):Math.atan2(-q.tz,-q.tx);car.v=0;car.startChk=true;for(const v of VEH){if(v.role!=='exam'&&v.mode!=='idle'){v.role==='cross'?spawnCross(v,true):spawnRoute(v,true)}}},sim(n,dt){for(let i=0;i<n;i++)step(dt||1/30)},cp,END_CP,STEPS,INS,CID,cpTo(c){if(L0==='N')return ['N',START_S-c];const t=TURN_S-START_S;return c<=t?['S',START_S+c]:['N',NFROM-(c-t)]},get exam(){return exam}};
 resetCar();requestAnimationFrame(frame);
 }
 </script>
