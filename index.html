@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>도로주행 A코스 연습</title>
+<title>도로주행 코스 연습</title>
 <meta name="claude:search" content="A first-person 3D driving practice game for a Korean road driving test course (A course), seen from inside the car with dashboard, pillars and three working mirrors. Other cars, buses, a lead exam car and pedestrians follow real-style four-colour traffic signals while you follow voice guidance, lane instructions and school zone limits, scored like the real exam. Works with keyboard, touch or a USB steering wheel. Driving simulator, test course trainer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
@@ -121,7 +121,10 @@ body.kk #mm{width:124px;justify-self:end}
 .card h1{font-size:clamp(30px,5vw,46px);line-height:1.05;margin:0;font-weight:900}
 .card h2{font-size:18px;margin:0 0 6px}
 .card p{margin:0}
-.lead{font-size:17px;max-width:66ch}
+.lead{font-size:17px;max-width:70ch}
+.ctabs{display:flex;gap:8px;flex-wrap:wrap}
+.ctabs button{min-width:70px;min-height:44px;border-radius:10px;border:2px solid #fff;background:transparent;color:#fff;font-weight:900;font-size:17px}
+.ctabs button.on{background:var(--yel);color:#111;border-color:var(--yel)}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:14px}
 .pan{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:14px}
 .pan table{width:100%;border-collapse:collapse;font-size:14px}
@@ -146,8 +149,9 @@ body.kk #mm{width:124px;justify-self:end}
 </style>
 <div id="ov" class="ov">
   <div class="card">
-    <h1>주행검정 A코스 연습</h1>
-    <p class="lead">하남21세기학원 출발 → 밀목교차로 2차로 좌회전 → 교육청 지시속도 → 현대아이파크 1차로 → 이마트입구 유턴 → 2차로 → 교육청 지나 3차로 → 학원 종료. 앞에 노란 시험차가 코스대로 달리고, 다른 차·버스·보행자가 실제 신호에 맞춰 움직입니다.</p>
+    <div id="ctabs" class="ctabs"></div>
+    <h1 id="ctitle">주행검정 코스 연습</h1>
+    <p class="lead" id="clead"></p>
     <div class="cols">
       <div class="pan">
         <h2>조작</h2>
@@ -225,17 +229,14 @@ body.kk #mm{width:124px;justify-self:end}
 <div id="ed" class="hide">
   <div id="edMap"></div>
   <div id="edSide">
-    <h2>코스 편집 (A코스)</h2>
+    <h2 id="edTitle">코스 편집</h2>
     <p class="note" style="opacity:.9">초록 점 = 출발, 빨간 점 = 경로, 파란 점 = 교차로·구간 지점. 점은 끌어서 옮기세요. 지도를 누르면 아래 모드대로 동작합니다.</p>
     <div class="modes"><button data-m="add" class="on">경로 점 추가</button><button data-m="del">경로 점 삭제</button><button data-m="rv">로드뷰 보기</button></div>
     <div id="edRv"></div>
     <div id="edMsg" class="note">점을 누르면 그 위치 로드뷰가 보여요.</div>
-    <div class="row"><label for="eSmall">출발~밀목 차로 수(편도)</label><input id="eSmall" type="number" min="1" max="3"></div>
-    <div class="row"><label for="eAp">밀목 직전 차로 수</label><input id="eAp" type="number" min="1" max="3"></div>
-    <div class="row"><label for="eApLen">밀목 직전 구간 길이(m)</label><input id="eApLen" type="number" min="0" max="300" step="10"></div>
-    <div class="row"><label for="eMain">밀목 이후 차로 수</label><input id="eMain" type="number" min="1" max="3"></div>
+    <div id="edLanes"></div>
     <div class="row"><button class="go" id="edSave" style="font-size:18px;padding:12px 18px">저장하고 적용</button><button class="btn" id="edClose">닫기</button></div>
-    <p class="note">다른 기기에서도 같은 코스를 쓰려면 아래 내용을 저장소의 course-a.js 파일에 통째로 붙여 넣으세요.</p>
+    <p class="note" id="edNote">다른 기기에서도 같은 코스를 쓰려면 아래 내용을 저장소의 courses.js 파일 해당 줄에 붙여 넣으세요.</p>
     <textarea id="edJson" readonly></textarea>
     <button class="btn" id="edCopy">복사</button>
   </div>
@@ -245,6 +246,7 @@ body.kk #mm{width:124px;justify-self:end}
 </div>
 
 <script src="config.js"></script>
+<script src="courses.js"></script>
 <script src="course-a.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -266,31 +268,93 @@ $('cTraffic').addEventListener('change',e=>{cfg.traffic=+e.target.value;save()})
 const hot=window.claude&&window.claude.hot;
 if(hot){try{hot.snapshot&&hot.snapshot(()=>({cfg}));hot.ready&&hot.ready(d=>{if(d&&d.cfg){Object.assign(cfg,d.cfg);syncUI()}})}catch(e){}}
 
-/* ================= 코스 데이터 (실제 좌표) ================= */
-// 안내도 픽셀 → 대략 좌표 (기본값 만들 때만 사용)
-const A1={px:[672,75],lat:37.432473,lng:127.262779},A2={px:[668,1085],lat:37.410027,lng:127.261269};
-const MLAT=111320,MLNG=111320*Math.cos(A1.lat*Math.PI/180);
-const gv=[(A2.lng-A1.lng)*MLNG,(A1.lat-A2.lat)*MLAT],pv=[A2.px[0]-A1.px[0],A2.px[1]-A1.px[1]];
-const SC=Math.hypot(gv[0],gv[1])/Math.hypot(pv[0],pv[1]),TH=Math.atan2(gv[1],gv[0])-Math.atan2(pv[1],pv[0]);
-const PXG=p=>{const dx=(p[0]-A1.px[0])*SC,dy=(p[1]-A1.px[1])*SC,e=dx*Math.cos(TH)-dy*Math.sin(TH),s=dx*Math.sin(TH)+dy*Math.cos(TH);return [+(A1.lat-s/MLAT).toFixed(6),+(A1.lng+e/MLNG).toFixed(6)]};
+/* ================= 코스 정의 (A·B·C·D) ================= */
+const MLAT=111320,MLNG=111320*Math.cos(37.42*Math.PI/180);
 const START_GUESS=[37.431900,127.261000];
-const lerpG=(a,b,t)=>[+(a[0]+(b[0]-a[0])*t).toFixed(6),+(a[1]+(b[1]-a[1])*t).toFixed(6)];
-const DEFAULT_COURSE={v:1,name:'A코스',
-  route:[START_GUESS,PXG([603,322]),PXG([628,370]),PXG([633,480]),PXG([638,600]),PXG([643,738]),PXG([662,800]),PXG([667,900]),PXG([668,1085])],
-  keys:{zone:lerpG(START_GUESS,PXG([603,322]),0.3),mil:PXG([603,322]),edu:PXG([636,490]),eduPass:PXG([650,410]),aip:PXG([641,745]),pab:PXG([667,955]),u:PXG([668,1075])},
-  lanes:{small:1,approach:2,apLen:70,main:3}};
-const KEYNAMES={zone:'세화유치원 보호구역',mil:'밀목교차로',edu:'교육청 교차로',eduPass:'교육청 지나 3차로',aip:'현대아이파크입구',pab:'파발교하단사거리',u:'이마트입구 유턴'};
-function loadCourse(){let c=null;try{c=JSON.parse(localStorage.getItem('dc-a-course')||'null')}catch(e){}
-  if(!c&&window.COURSE_A&&window.COURSE_A.route)c=window.COURSE_A;
-  if(!c||!c.route||c.route.length<2||!c.keys)c=DEFAULT_COURSE;
-  c=JSON.parse(JSON.stringify(c));c.lanes=Object.assign({},DEFAULT_COURSE.lanes,c.lanes||{});for(const k in DEFAULT_COURSE.keys)if(!c.keys[k])c.keys[k]=DEFAULT_COURSE.keys[k];return c}
+// 안내도 → 실제 좌표 대략 변환값 (지도 편집에서 바로잡기)
+const DEF_GEO={"A": {"route": [[37.427421, 127.258816], [37.426276, 127.259412], [37.423756, 127.259278], [37.421009, 127.259118], [37.417851, 127.258913], [37.416398, 127.259302], [37.414107, 127.259192], [37.409885, 127.258753]], "keys": {"zone": [37.432, 127.260394], "mil": [37.427421, 127.258816], "edu": [37.423522, 127.259339], "eduPass": [37.425319, 127.259943], "aip": [37.417695, 127.258838], "pab": [37.412853, 127.259053], "u": [37.410113, 127.258779]}}, "B": {"route": [[37.426656, 127.258365], [37.423452, 127.257243], [37.420596, 127.256926], [37.419256, 127.256955], [37.418967, 127.259223], [37.417844, 127.259749], [37.416149, 127.260235], [37.412324, 127.260214], [37.40945, 127.260318], [37.406105, 127.260269], [37.403031, 127.259456], [37.400976, 127.257208], [37.398232, 127.25431], [37.394361, 127.24983], [37.393671, 127.249181]], "keys": {"zone": [37.430939, 127.261067], "milAp": [37.427448, 127.258841], "mil": [37.426656, 127.258365], "school": [37.424877, 127.257461], "kro": [37.419161, 127.256949], "c137": [37.418961, 127.259344], "noru": [37.416626, 127.260267], "emart": [37.409932, 127.26023], "yeok": [37.406441, 127.260232], "ic": [37.403967, 127.259942], "station": [37.398778, 127.25495], "u": [37.394498, 127.24996], "end": [37.395734, 127.251249], "ssang": [37.414237, 127.260224], "spdC": [37.396641, 127.252395]}}, "D": {"route": [[37.427421, 127.258816], [37.426276, 127.259412], [37.423756, 127.259278], [37.421009, 127.259118], [37.418972, 127.258661], [37.417355, 127.258771], [37.415728, 127.259025], [37.412857, 127.258996], [37.413027, 127.256555], [37.414339, 127.25424], [37.415151, 127.254127], [37.4171, 127.255848], [37.419082, 127.257081], [37.419063, 127.258671]], "keys": {"zone": [37.432, 127.260394], "mil": [37.427421, 127.258816], "edu": [37.423522, 127.259339], "eduPass": [37.425319, 127.259943], "kro": [37.419018, 127.258666], "inavi": [37.416427, 127.2589], "songjeong": [37.412857, 127.258996], "bogeon": [37.414919, 127.254159], "bogeonAp": [37.415781, 127.254978], "pari": [37.419082, 127.257081], "x": [37.419063, 127.258671]}}};
+const V=(n,t)=>[n,t];
+const CDEF={
+ A:{name:'A코스',store:'dc-a-course',route:[START_GUESS].concat(DEF_GEO.A.route),keys:DEF_GEO.A.keys,
+  names:{zone:'세화유치원 보호구역',mil:'밀목교차로',edu:'교육청 교차로',eduPass:'교육청 지나 3차로',aip:'현대아이파크입구',pab:'파발교하단사거리',u:'이마트입구 유턴'},
+  lanes:[['start',1,1,0],['mil',2,1,-70],['mil',3,3,2]],
+  sigs:[['mil','밀목교차로','left','right'],['edu','하남·광주교육청 교차로','straight','straight'],['aip','현대아이파크입구','straight','straight'],['pab','파발교하단사거리','straight','straight'],['u','이마트입구','uturn','straight']],
+  zones:['zone'],spd:{key:'edu',leg:'S',off:20,len:240,name:'교육청 지시속도 구간'},legs:['S','N'],turn:{type:'uturn',key:'u'},start:{leg:'S',key:'start',off:6},end:{leg:'N',key:'start',text:'종료 · 학원 앞 오른쪽 방향지시등 켜고 정차'},
+  steps:[
+   ['S','mil','sl','밀목교차로 · 2차로에서 좌회전 (좌회전 신호)',2,[V(300,'300미터 앞 밀목교차로, 2차로에서 좌회전입니다. 미리 2차로로 진입하세요.'),V(100,'100미터 앞 밀목교차로. 2차로 유지, 좌회전 신호에 진행하세요.')]],
+   ['S','aip',60,'현대아이파크입구 · 2차로 → 1차로 차로변경',1,[V(260,'200미터 앞 현대아이파크 입구, 2차로에서 1차로로 차로변경합니다.'),V(120,'왼쪽 방향지시등 켜고 1차로로 차로변경하세요.')]],
+   ['S','u','uz','이마트입구 · 1차로에서 유턴 (좌회전 신호)',1,[V(300,'300미터 앞 이마트 입구 유턴입니다. 1차로로 진행하세요.'),V(100,'100미터 앞 유턴. 왼쪽 방향지시등 켜고 1차로 유턴 구역에서 좌회전 신호를 기다리세요.')]],
+   ['N','u',80,'유턴 후 2차로로 진입',2,[]],
+   ['N','edu','sl','하남·광주교육청 교차로 · 직진',0,[V(200,'200미터 앞 교육청 교차로, 직진입니다.')]],
+   ['N','eduPass',40,'교육청 지나서 · 2차로 → 3차로 차로변경',3,[V(150,'교육청을 지나 2차로에서 3차로로 차로변경하세요. 오른쪽 방향지시등.')]],
+   ['N','mil','sl','밀목교차로 · 3차로에서 우회전 (학원 방향)',3,[V(160,'잠시 후 밀목교차로에서 우회전합니다. 3차로 유지, 오른쪽 방향지시등.')]],
+   ['N','mil',50,'행복식자재마트 · 좌합류도로, 합류 차량 주의',0,[V(30,'행복식자재마트 앞 좌측 합류도로입니다. 합류 차량에 주의하며 진행하세요.')]]],
+  lm:[['start',12,-1,'하남21세기 자동차운전학원','#0a4ea2',4,26],['zone',0,1,'세화유치원','#f39c12',3,20],['mil',40,-1,'행복식자재마트','#c8102e',2,30],['edu',38,-1,'광주하남교육지원청','#1d3557',4,34],['aip',-40,1,'현대아이파크','#0b6b3a',3,22],['u',48,-1,'이마트','#f2c200',5,48,'#3b3b3b'],['u',-42,1,'삼성프라자','#1428a0',3,22]]},
+ B:{name:'B코스',store:'dc-b-course',route:[START_GUESS].concat(DEF_GEO.B.route),keys:DEF_GEO.B.keys,
+  names:{zone:'세화유치원 보호구역',mil:'밀목사거리',school:'송정초교',kro:'크로바쇼핑',c137:'카페137st',noru:'노루페인트 대리점',ssang:'쌍용자동차 대리점(C)',emart:'광주이마트',yeok:'역동사거리',ic:'3번국도 IC(B 지시속도)',spdC:'경기광주역 지시속도(C)',station:'경기광주역',u:'장지사거리 유턴',end:'장지사거리 버스정류장(B 종료)'},
+  lanes:[['start',1,1,0],['mil',2,1,-70],['mil',2,2,2],['kro',3,3,2]],
+  sigs:[['mil','밀목사거리','straight','straight'],['kro','크로바쇼핑','left','right'],['c137','카페137st','right','left'],['yeok','역동사거리','straight','straight'],['u','장지사거리','uturn','straight']],
+  zones:['zone'],spd:{key:'ic',leg:'S',off:0,len:300,name:'3번국도 IC 지시속도 구간'},legs:['S','N'],turn:{type:'uturn',key:'u'},start:{leg:'S',key:'start',off:6},end:{leg:'N',key:'end',text:'종료 · 장지사거리 버스정류장 10m 앞 정차',bus:true},
+  steps:[
+   ['S','mil','sl','밀목사거리 · 2차로 직진',2,[V(300,'300미터 앞 밀목사거리, 2차로로 직진합니다. 미리 2차로로 진입하세요.'),V(100,'100미터 앞 밀목사거리, 2차로 직진.')]],
+   ['S','school',0,'송정초교 앞 · 보행자 주의',0,[V(80,'송정초등학교 앞입니다. 보행자에 주의하세요.')]],
+   ['S','kro','sl','크로바쇼핑 · 1차로에서 좌회전 (좌회전 신호)',1,[V(250,'250미터 앞 크로바쇼핑, 1차로에서 좌회전입니다. 1차로로 진입하세요.'),V(100,'100미터 앞 크로바쇼핑 좌회전. 왼쪽 방향지시등.')]],
+   ['S','c137','sl','카페137st · 3차로에서 우회전',3,[V(150,'잠시 후 카페137st에서 우회전합니다. 3차로로 진입하고 오른쪽 방향지시등.')]],
+   ['S','noru',30,'노루페인트 대리점 · 3차로 → 2차로',2,[V(150,'노루페인트 대리점 부근에서 3차로에서 2차로로 차로변경하세요.')]],
+   ['S','emart',0,'광주이마트 · 2차로 유지',0,[V(100,'광주이마트 앞, 2차로 유지하세요.')]],
+   ['S','yeok','sl','역동사거리 · 직진',0,[V(200,'200미터 앞 역동사거리 직진입니다.')]],
+   ['S','station',40,'경기광주역 · 2차로 → 1차로',1,[V(200,'경기광주역 부근에서 2차로에서 1차로로 차로변경하세요.')]],
+   ['S','u','uz','장지사거리 · 1차로에서 유턴 (좌회전 신호)',1,[V(300,'300미터 앞 장지사거리 유턴입니다. 1차로를 유지하세요.'),V(100,'100미터 앞 유턴. 왼쪽 방향지시등 켜고 좌회전 신호에 유턴하세요.')]]],
+  lm:[['start',12,-1,'하남21세기 자동차운전학원','#0a4ea2',4,26],['zone',0,1,'세화유치원','#f39c12',3,20],['school',0,1,'송정초등학교','#2a9d8f',3,40],['kro',-30,1,'크로바쇼핑','#e85d04',3,24],['c137',-25,-1,'카페137st','#5b2c83',2,16],['noru',0,-1,'노루페인트 대리점','#d62828',2,18],['ssang',0,1,'쌍용자동차','#1d3557',2,22],['emart',0,-1,'이마트','#f2c200',5,48,'#3b3b3b'],['station',-30,1,'경기광주역','#0a4ea2',3,40]]},
+ C:{name:'C코스',base:'B',
+  sigsFrom:'B',zones:['zone'],spd:{key:'spdC',leg:'N',off:0,len:250,name:'경기광주역 지시속도 구간'},legs:['N'],turn:null,start:{leg:'N',key:'u',off:22},end:{leg:'N',key:'start',text:'종료 · 학원 앞 오른쪽 방향지시등 켜고 정차'},
+  steps:[
+   ['N','ic',0,'3번국도 IC · 직진',0,[]],
+   ['N','yeok','sl','역동사거리 · 직진',0,[V(200,'200미터 앞 역동사거리 직진입니다.')]],
+   ['N','emart',0,'광주이마트 · 직진',0,[]],
+   ['N','ssang',30,'쌍용자동차 대리점 · 2차로 → 1차로',1,[V(150,'쌍용자동차 대리점 부근 차로변경 구간입니다. 2차로에서 1차로로 변경하세요.')]],
+   ['N','c137','sl','카페137st · 1차로에서 좌회전 (좌회전 신호)',1,[V(250,'250미터 앞 카페137st 좌회전입니다. 1차로를 유지하세요.'),V(100,'100미터 앞 좌회전. 왼쪽 방향지시등, 좌회전 신호에 진행하세요.')]],
+   ['N','kro','sl','크로바쇼핑 · 우회전','R',[V(120,'잠시 후 크로바쇼핑에서 우회전합니다. 오른쪽 방향지시등.')]],
+   ['N','school',0,'송정초교 앞 · 보행자 주의',0,[V(80,'송정초등학교 앞입니다. 보행자에 주의하세요.')]],
+   ['N','mil','sl','밀목사거리 · 직진',0,[V(200,'200미터 앞 밀목사거리 직진입니다.')]]]},
+ D:{name:'D코스',store:'dc-d-course',route:[START_GUESS].concat(DEF_GEO.D.route),keys:DEF_GEO.D.keys,extEnd:10,
+  names:{zone:'세화유치원 보호구역',mil:'밀목교차로',edu:'교육청 교차로',eduPass:'교육청 지나 3차로',kro:'크로바쇼핑(큰길 교차로)',inavi:'아이나비 대리점',songjeong:'송정교 남단',bogeon:'보건소 교차로',bogeonAp:'보건소 앞',pari:'파리바게뜨 교차로',x:'카페137st (한 바퀴 끝, 경로 끝점)'},
+  lanes:[['start',1,1,0],['mil',2,1,-70],['mil',3,3,2],['songjeong',3,2,2]],
+  sigs:[['mil','밀목교차로','left','right'],['edu','하남·광주교육청 교차로','straight','straight'],['kro','크로바쇼핑','straight','straight'],['songjeong','송정교 남단','right','left'],['bogeon','보건소 교차로','right','left'],['pari','파리바게뜨 교차로','right','left'],['x','카페137st','left','straight',{only:'S',noBuild:true,sync:'kro'}]],
+  zones:['zone'],spd:{key:'edu',leg:'S',off:20,len:240,name:'교육청 지시속도 구간'},legs:['S','N'],turn:{type:'jump',key:'x',to:'kro'},start:{leg:'S',key:'start',off:6},end:{leg:'N',key:'start',text:'종료 · 학원 앞 오른쪽 방향지시등 켜고 정차'},
+  steps:[
+   ['S','mil','sl','밀목교차로 · 2차로에서 좌회전 (좌회전 신호)',2,[V(300,'300미터 앞 밀목교차로, 2차로에서 좌회전입니다. 미리 2차로로 진입하세요.'),V(100,'100미터 앞 밀목교차로. 2차로 유지, 좌회전 신호에 진행하세요.')]],
+   ['S','kro','sl','크로바쇼핑 · 2차로 → 1차로 차로변경',1,[V(220,'200미터 앞 크로바쇼핑, 2차로에서 1차로로 차로변경하세요.')]],
+   ['S','inavi',30,'아이나비 대리점 · 2차로 → 3차로 차로변경',3,[V(150,'아이나비 대리점 부근에서 3차로로 차로변경하세요. 오른쪽 방향지시등.')]],
+   ['S','songjeong','sl','송정교 남단 · 2차로 우회전',[2,3],[V(200,'200미터 앞 송정교 남단에서 2차로 우회전입니다.')]],
+   ['S','bogeon','sl','보건소 교차로 · 2차로 우회전',[2,3],[V(200,'200미터 앞 보건소 교차로 2차로 우회전입니다.')]],
+   ['S','bogeonAp',20,'보건소 앞 · 1차로 진입',1,[V(120,'보건소 앞에서 1차로로 진입하세요.')]],
+   ['S','pari','sl','파리바게뜨 교차로 · 3차로 진입 후 우회전',3,[V(200,'200미터 앞 파리바게뜨 교차로, 3차로로 진입하세요.')]],
+   ['S','x','sl','카페137st · 좌회전 (좌회전 신호)',0,[V(120,'잠시 후 카페137st에서 좌회전합니다. 왼쪽 방향지시등, 좌회전 후 2차로로 진입하세요.')]],
+   ['N','kro',40,'좌회전 후 2차로 진입',2,[]],
+   ['N','edu','sl','하남·광주교육청 교차로 · 직진',0,[V(200,'200미터 앞 교육청 교차로, 직진입니다.')]],
+   ['N','eduPass',40,'교육청 지나서 · 2차로 → 3차로 차로변경',3,[V(150,'교육청을 지나 2차로에서 3차로로 차로변경하세요. 오른쪽 방향지시등.')]],
+   ['N','mil','sl','밀목교차로 · 3차로에서 우회전 (학원 방향)',3,[V(160,'잠시 후 밀목교차로에서 우회전합니다. 3차로 유지, 오른쪽 방향지시등.')]],
+   ['N','mil',50,'행복식자재마트 · 좌합류도로, 합류 차량 주의',0,[V(30,'행복식자재마트 앞 좌측 합류도로입니다. 합류 차량에 주의하며 진행하세요.')]]],
+  lm:[['start',12,-1,'하남21세기 자동차운전학원','#0a4ea2',4,26],['zone',0,1,'세화유치원','#f39c12',3,20],['mil',40,-1,'행복식자재마트','#c8102e',2,30],['edu',38,-1,'광주하남교육지원청','#1d3557',4,34],['kro',-28,1,'크로바쇼핑','#e85d04',3,24],['inavi',0,-1,'아이나비 대리점','#0a4ea2',2,18],['bogeon',35,1,'광주시보건소','#0b6b3a',3,30],['pari',-22,-1,'파리바게뜨','#1d3557',2,16]]}
+};
+let CID=(location.hash||'').replace('#','').toUpperCase();
+if(!CDEF[CID]){try{CID=localStorage.getItem('dc-course-sel')||'A'}catch(e){CID='A'}}if(!CDEF[CID])CID='A';
+const CD=CDEF[CID],BASE=CD.base?CDEF[CD.base]:CD,BASEID=CD.base||CID;
+function loadCourse(){let c=null;try{c=JSON.parse(localStorage.getItem(BASE.store)||'null')}catch(e){}
+  if(!c){const W_=window.COURSES&&window.COURSES[BASEID];if(W_&&W_.route)c=W_;else if(BASEID==='A'&&window.COURSE_A&&window.COURSE_A.route)c=window.COURSE_A}
+  const out={route:BASE.route,keys:Object.assign({},BASE.keys),lanes:BASE.lanes};
+  if(c&&c.route&&c.route.length>=2){out.route=c.route;Object.assign(out.keys,c.keys||{});
+    if(Array.isArray(c.lanes))out.lanes=c.lanes;
+    else if(c.lanes&&BASEID==='A'){const l=c.lanes;out.lanes=[['start',l.small||1,l.small||1,0],['mil',l.approach||2,l.small||1,-(l.apLen==null?70:l.apLen)],['mil',l.main||3,l.main||3,2]]}}
+  return JSON.parse(JSON.stringify(out))}
 const COURSE=loadCourse();
 const ORG=COURSE.route[0];
 const G2W=g=>[(g[1]-ORG[1])*MLNG,-(g[0]-ORG[0])*MLAT];
 const toGeo=(x,z)=>[ORG[0]-z/MLAT,ORG[1]+x/MLNG];
 let rpts=COURSE.route.map(G2W);
 {const ext=(a,b,len)=>{const dx=a[0]-b[0],dz=a[1]-b[1],l=Math.hypot(dx,dz)||1;return [a[0]+dx/l*len,a[1]+dz/l*len]};
-  const L0=rpts.length;rpts=[ext(rpts[0],rpts[1],40)].concat(rpts,[ext(rpts[L0-1],rpts[L0-2],90)])}
+  const L0=rpts.length;rpts=[ext(rpts[0],rpts[1],40)].concat(rpts,[ext(rpts[L0-1],rpts[L0-2],BASE.extEnd||90)])}
 const curve=new THREE.CatmullRomCurve3(rpts.map(([x,z])=>new THREE.Vector3(x,0,z)),false,'centripetal',0.5);
 const LEN=curve.getLength(),N=Math.ceil(LEN/2),ds=LEN/N,P=curve.getSpacedPoints(N);
 function at(s){s=Math.max(0,Math.min(LEN-1e-6,s));const f=s/ds,i=Math.min(N-1,Math.floor(f)),u=f-i,a=P[i],b=P[i+1];
@@ -300,33 +364,55 @@ function project(x,z,hint,win){let bi=0,bd=1e18,bu=0;const lo=Math.max(0,hint-wi
   for(let i=lo;i<=hi;i++){const a=P[i],b=P[i+1],ex=b.x-a.x,ez=b.z-a.z;let u=((x-a.x)*ex+(z-a.z)*ez)/(ex*ex+ez*ez||1);u=Math.max(0,Math.min(1,u));
     const px=a.x+ex*u-x,pz=a.z+ez*u-z,dd=px*px+pz*pz;if(dd<bd){bd=dd;bi=i;bu=u}}
   const s=(bi+bu)*ds,q=at(s);return {i:bi,s,d:(x-q.x)*q.nx+(z-q.z)*q.nz,q}}
-const sOfG=g=>{const w=G2W(g);return project(w[0],w[1],0,N).s};
 const rot=v=>({x:-v.z,z:v.x});
 const LW=3.3,lcd=(leg,lane)=>(leg==='S'?1:-1)*(lane-0.5)*LW;
-const K=COURSE.keys,LN=COURSE.lanes;
-const S0=sOfG(ORG),SZ=sOfG(K.zone),ZONE=[SZ-30,SZ+30];
-const SIGS=[
-  {name:'밀목교차로',key:'mil',off:8},
-  {name:'하남·광주교육청 교차로',key:'edu',off:40},
-  {name:'현대아이파크입구',key:'aip',off:17},
-  {name:'파발교하단사거리',key:'pab',off:61},
-  {name:'이마트입구',key:'u',off:29}
-];
-SIGS.forEach(g=>{g.s=sOfG(K[g.key]);g.slS=g.s-14;g.slN=g.s+14;g.lamps=[];g.peds=[];g.lastPh='';g.moveS='straight';g.moveN='straight'});
+const K=COURSE.keys;
+const S_ORG=project(...G2W(ORG),0,N).s,S_END=project(...G2W(COURSE.route[COURSE.route.length-1]),N,N).s;
+// 키 위치 → 경로 거리 s (경로 끝점 근처 키는 끝 쪽에서만 찾음)
+const KS={start:S_ORG};
+for(const k in K){const w=G2W(K[k]);
+  if(BASE.turn&&BASE.turn.type==='jump'&&k===BASE.turn.key){KS[k]=S_END;continue}
+  if(BASE.turn&&BASE.turn.type==='jump'){const pr=project(w[0],w[1],Math.floor(N*0.35),Math.floor(N*0.35));const pr2=project(w[0],w[1],Math.floor(N*0.85),Math.floor(N*0.15));
+    KS[k]=(Math.abs(pr.d)<=Math.abs(pr2.d)+1)?pr.s:pr2.s}else KS[k]=project(w[0],w[1],0,N).s}
+const ks=k=>KS[k]!=null?KS[k]:S_ORG;
+const S0=S_ORG;
+const SIGDEF=(CD.sigsFrom?CDEF[CD.sigsFrom]:BASE).sigs;
+const SIGS=SIGDEF.filter(d=>K[d[0]]).map((d,i)=>{const o=d[4]||{};return {key:d[0],name:d[1],moveS:d[2],moveN:d[3],only:o.only||null,noBuild:!!o.noBuild,sync:o.sync||null,off:[8,40,17,61,29,51,23,44][i%8],
+  s:ks(d[0]),lamps:[],peds:[],lastPh:''}});
+SIGS.forEach(g=>{g.slS=g.s-14;g.slN=g.s+14;if(g.sync){const o=SIGS.find(x=>x.key===g.sync);if(o)g.off=o.off+53}});
 SIGS.sort((a,b)=>a.s-b.s);
-const SIG_MIL=SIGS.find(g=>g.key==='mil'),SIG_EDU=SIGS.find(g=>g.key==='edu'),SIG_AIP=SIGS.find(g=>g.key==='aip'),SIG_PAB=SIGS.find(g=>g.key==='pab'),SIG_U=SIGS.find(g=>g.key==='u');
-SIG_MIL.moveS='left';SIG_MIL.moveN='right';SIG_U.moveS='uturn';
-const SMIL=SIG_MIL.s;
-const SU=SIG_U.s,UZ=[SU-34,SU-16],US=(UZ[0]+UZ[1])/2;
-const SEDU_PASS=sOfG(K.eduPass),SPD_ZONE=[SIG_EDU.s+20,SIG_EDU.s+260];
+const SIGK=k=>SIGS.find(g=>g.key===k);
+const TURN=CD.turn||null;
+const SIG_U=SIGS.find(g=>g.moveS==='uturn')||null;
+const SU=SIG_U?SIG_U.s:null,UZ=SU!=null?[SU-34,SU-16]:[-1e9,-1e9],US=SU!=null?(UZ[0]+UZ[1])/2:-1e9;
+const JFROM=TURN&&TURN.type==='jump'?S_END:null,JTO=JFROM!=null?ks(TURN.to):null;
 const inBox=s=>SIGS.some(g=>Math.abs(s-g.s)<13);
-/* 구간별 차로 수: 출발~밀목은 소로, 밀목 직전은 좌회전 차로, 밀목 이후는 큰길 */
-const NLS=s=>s<SMIL-LN.apLen?LN.small:s<SMIL+2?LN.approach:LN.main;
-const NLN=s=>s<SMIL-2?LN.small:LN.main;
+/* 구간별 차로 수 */
+const LB=COURSE.lanes.map(([k,sN,nN,off])=>({s:ks(k)+(off||0),S:sN,N:nN})).sort((a,b)=>a.s-b.s);
+const lbAt=s=>{let r=LB[0];for(const b of LB)if(b.s<=s)r=b;return r};
+const NLS=s=>lbAt(s).S,NLN=s=>lbAt(s).N;
 const NLleg=(leg,s)=>leg==='S'?NLS(s):NLN(s);
 const eS=s=>LW*(NLS(s-12)+NLS(s+12))/2,eN=s=>LW*(NLN(s-12)+NLN(s+12))/2;
 const eSide=(side,s)=>side>0?eS(s):eN(s);
-const BUS=[{leg:'S',s:SMIL+260},{leg:'S',s:(SIG_EDU.s+SIG_AIP.s)/2+40},{leg:'S',s:(SIG_PAB.s+SU)/2-70},{leg:'N',s:(SIG_AIP.s+SIG_PAB.s)/2},{leg:'N',s:(SIG_EDU.s+SIG_AIP.s)/2-40},{leg:'N',s:SMIL+170}].filter(b=>!SIGS.some(g=>Math.abs(g.s-b.s)<40));
+/* 코스 진행 거리(cp): 다리(S/N)를 이어서 하나의 거리로 */
+const L0=CD.legs[0];
+const START_S=CD.start.leg==='S'?ks(CD.start.key)+(CD.start.off||0):ks(CD.start.key)-(CD.start.off||0);
+const TURN_S=TURN&&TURN.type==='uturn'?US:JFROM!=null?JFROM:null,NFROM=TURN&&TURN.type==='uturn'?US:JTO!=null?JTO:null;
+const SMAXS=SU!=null?SU-40:JFROM!=null?JFROM-40:LEN-40,SMAXN=SU!=null?SU-12:LEN-14;
+function cp(leg,s){if(L0==='N')return START_S-s;if(leg==='S')return s-START_S;return (TURN_S-START_S)+(NFROM-s)}
+const stepS=(leg,key,off)=>{const b=ks(key);if(off==='sl')return leg==='S'?b-14:b+14;if(off==='uz')return UZ[0];return leg==='S'?b+off:b-off};
+const END_S=ks(CD.end.key),END_CP=cp(CD.end.leg,END_S);
+/* 어린이보호구역·지시속도 구간 */
+const ZONES=(CD.zones||[]).filter(k=>K[k]).map(k=>[ks(k)-30,ks(k)+30]);
+const inZoneS=s=>ZONES.some(z=>s>z[0]&&s<z[1]);
+const SPD=CD.spd&&K[CD.spd.key]?(()=>{const a=stepS(CD.spd.leg,CD.spd.key,CD.spd.off||0),b=CD.spd.leg==='S'?a+CD.spd.len:a-CD.spd.len;return {leg:CD.spd.leg,a,b,lo:Math.min(a,b),hi:Math.max(a,b),name:CD.spd.name}})():null;
+const legRange=leg=>{if(L0==='N')return [END_S,START_S];if(leg==='S')return [START_S,TURN_S];return [END_S,NFROM]};
+const BUS=[];
+for(let s=S0+180;s<LEN-120;s+=430){if(!SIGS.some(g=>Math.abs(g.s-s)<45)&&NLS(s)>=3&&s<SMAXS-20)BUS.push({leg:'S',s})}
+for(let s=S0+390;s<LEN-120;s+=430){if(!SIGS.some(g=>Math.abs(g.s-s)<45)&&NLN(s)>=3&&s<SMAXN-50)BUS.push({leg:'N',s})}
+if(CD.end.bus&&!SIGS.some(g=>Math.abs(g.s-END_S)<20))BUS.push({leg:CD.end.leg,s:END_S+(CD.end.leg==='N'?-10:10),end:true});
+/* 다른 구간 도로와 겹치는지 (D코스처럼 경로가 다시 만나는 곳) */
+function clearOfRoad(x,z,s,clr){const c2=clr*clr;for(let i=0;i<=N;i+=3){if(Math.abs(i*ds-s)<70)continue;const dx=P[i].x-x,dz=P[i].z-z;if(dx*dx+dz*dz<c2)return false}return true}
 
 /* ================= 신호 주기 ================= */
 const CYC=[['G',30],['Y',3],['L',15],['Y2',3],['AR',2],['XG',30],['XY',3],['AR2',2]],CT=88;
@@ -369,22 +455,22 @@ band(road,0,LEN,fN(1.5),fS(1.5),0.02);
 for(const [a,b] of cut(0,LEN,boxes)){band(walk,a,b,fS(1.7),fS(4.9),0.16);band(walk,a,b,fN(4.9),fN(1.7),0.16);band(curb,a,b,fS(1.5),fS(1.7),0.17);band(curb,a,b,fN(1.7),fN(1.5),0.17)}
 for(const [a,b] of cut(0,LEN,boxes.concat([UZ]))){band(yel,a,b,0.1,0.24,0.04);band(yel,a,b,-0.24,-0.1,0.04)}
 for(const [a,b] of cut(0,LEN,boxes)){band(wht,a,b,fS(-0.15),fS(0),0.04);band(wht,a,b,fN(0),fN(-0.15),0.04)}
-const solidS=SIGS.map(g=>[g.slS-30,g.slS]),solidN=SIGS.map(g=>[g.slN,g.slN+30]);
+const solidS=SIGS.filter(g=>g.only!=='N').map(g=>[g.slS-30,g.slS]),solidN=SIGS.filter(g=>g.only!=='S').map(g=>[g.slN,g.slN+30]);
 for(const side of [1,-1]){const sol=side>0?solidS:solidN,nl=side>0?NLS:NLN;
   for(const k of [1,2]){const dd=k*LW*side;
     for(let s=0;s<LEN;s+=10){if(nl(s+2)<=k)continue;for(const [a,b] of cut(s,Math.min(LEN,s+4),boxes.concat(sol)))band(wht,a,b,dd-0.07,dd+0.07,0.04)}
     for(const [z0,z1] of sol)for(const [a,b] of cut(z0,z1,boxes))if(nl((a+b)/2)>k)band(wht,a,b,dd-0.07,dd+0.07,0.04)}}
 for(const g of SIGS){const es=eS(g.slS),en=eN(g.slN);
-  band(wht,g.slS-0.25,g.slS+0.25,0.3,es,0.045);band(wht,g.slN-0.25,g.slN+0.25,-en,-0.3,0.045);
+  if(g.only!=='N')band(wht,g.slS-0.25,g.slS+0.25,0.3,es,0.045);if(g.only!=='S')band(wht,g.slN-0.25,g.slN+0.25,-en,-0.3,0.045);if(g.noBuild)continue;
   const e1=Math.max(eS(g.s-10),eS(g.s+10)),e2=Math.max(eN(g.s-10),eN(g.s+10));
   for(let d=-e2+0.3;d<e1-0.3;d+=1.1){band(wht,g.s-12.2,g.s-8.6,d,d+0.55,0.045);band(wht,g.s+8.6,g.s+12.2,d,d+0.55,0.045)}}
-band(red,ZONE[0],ZONE[1],0.3,fS(0),0.03);band(red,ZONE[0],ZONE[1],fN(0),-0.3,0.03);
+for(const Z of ZONES){band(red,Z[0],Z[1],0.3,fS(0),0.03);band(red,Z[0],Z[1],fN(0),-0.3,0.03)}
 for(let s=UZ[0];s<UZ[1];s+=3)band(wht,s,s+1.5,-0.1,0.1,0.045);
 meshOf(road,0x55585d);meshOf(walk,0xb9b3a6,1);meshOf(curb,0xd9d6cf);meshOf(yel,0xf2b705);meshOf(wht,0xf1f1ee);meshOf(red,0xa64a3e);
 
 /* 교차 도로 */
 const crossMat=bas(0x55585d),cwMat=bas(0xf1f1ee),cyMat=bas(0xf2b705);
-for(const g of SIGS){const q=at(g.s);g.C={x:q.x,z:q.z};g.Nv={x:q.nx,z:q.nz};g.Tv={x:q.tx,z:q.tz};
+for(const g of SIGS){const q=at(g.s);g.C={x:q.x,z:q.z};g.Nv={x:q.nx,z:q.nz};g.Tv={x:q.tx,z:q.tz};if(g.noBuild)continue;
   const ry=Math.atan2(-q.nz,q.nx);
   const add=(w,h,mat,y,ox,oz)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat);m.rotation.order='YXZ';m.rotation.y=ry;m.rotation.x=-Math.PI/2;m.position.set(q.x+(ox||0),y,q.z+(oz||0));scene.add(m)};
   add(320,20,crossMat,0.012);
@@ -409,13 +495,14 @@ for(const k of ['s','l','r','sr','u'])ARW[k]=tex((g,w,h)=>{g.fillStyle='#f4f4f0'
   if(k==='sr'){stem(52);head(52,90,'u');g.fillRect(52,150,40,18);head(98,159,'r')}
   if(k==='u'){g.fillRect(80,100,18,150);g.beginPath();g.arc(56,100,33,Math.PI,0);g.lineWidth=18;g.strokeStyle='#f4f4f0';g.stroke();g.fillRect(14,100,18,40);head(23,160,'d');g.beginPath();g.moveTo(23,175);g.lineTo(0,140);g.lineTo(46,140);g.fill()}
 },128,256);
-function arrows(g,leg,kinds){const sl=leg==='S'?g.slS:g.slN,sg=leg==='S'?-1:1;
-  for(const off of [18,48]){const s=sl+sg*off,n=NLleg(leg,s);kinds.slice(0,n).forEach((k,i)=>{if(k)flat(ARW[k],1.4,6,s,lcd(leg,i+1),leg)})}}
-arrows(SIG_MIL,'S',['l','l','l']);arrows(SIG_EDU,'S',['s','s','sr']);arrows(SIG_AIP,'S',['s','s','sr']);arrows(SIG_PAB,'S',['s','s','sr']);arrows(SIG_U,'S',['l','l','r']);
-for(const g of SIGS)if(g!==SIG_U)arrows(g,'N',g===SIG_MIL?['l','l','r']:['s','s','sr']);
-{const ls=Math.min(2,NLS(SZ)),ln=Math.min(2,NLN(SZ)),w=NLS(SZ)>1?7:3.0;flat(txtTex('어린이보호구역','#fff'),w,w/5,ZONE[0]+6,lcd('S',ls),'S');flat(txtTex('30','#fff'),Math.min(5,w),2.6,ZONE[0]+14,lcd('S',ls),'S');
-flat(txtTex('어린이보호구역','#fff'),w,w/5,ZONE[1]-6,lcd('N',ln),'N');flat(txtTex('30','#fff'),Math.min(5,w),2.6,ZONE[1]-14,lcd('N',ln),'N')}
-flat(txtTex('유턴','#fff'),4.4,1.5,UZ[0]-4,lcd('S',1),'S');
+function arrowsF(g,leg,mv){const sl=leg==='S'?g.slS:g.slN,sg=leg==='S'?-1:1;
+  for(const off of [18,48]){const s=sl+sg*off;if(s<2||s>LEN-2)continue;const n=NLleg(leg,s);fixKinds(laneKinds(mv),n,mv).forEach((k,i)=>{if(k)flat(ARW[k],1.4,6,s,lcd(leg,i+1),leg)})}}
+const laneKinds=mv=>mv==='left'?['l','l','s']:mv==='uturn'?['l','l','r']:mv==='right'?['s','s','r']:['s','s','sr'];
+const fixKinds=(k,n,mv)=>{k=k.slice(0,n);if(mv==='right'&&n<3)k[n-1]='r';if(mv==='straight'&&n>1&&n<3)k[n-1]='sr';if(mv==='left'&&n===1)k[0]='l';return k};
+for(const g of SIGS){if(g.only!=='N'&&(TURN_S==null||g.s<=TURN_S+20||L0==='N'))arrowsF(g,'S',g.moveS);if(g.only!=='S'&&g!==SIG_U)arrowsF(g,'N',g.moveN)}
+for(const Z of ZONES){const zc=(Z[0]+Z[1])/2,ls=Math.min(2,NLS(zc)),ln=Math.min(2,NLN(zc)),w=NLS(zc)>1?7:3.0;flat(txtTex('어린이보호구역','#fff'),w,w/5,Z[0]+6,lcd('S',ls),'S');flat(txtTex('30','#fff'),Math.min(5,w),2.6,Z[0]+14,lcd('S',ls),'S');
+flat(txtTex('어린이보호구역','#fff'),w,w/5,Z[1]-6,lcd('N',ln),'N');flat(txtTex('30','#fff'),Math.min(5,w),2.6,Z[1]-14,lcd('N',ln),'N')}
+if(SU!=null)flat(txtTex('유턴','#fff'),4.4,1.5,UZ[0]-4,lcd('S',1),'S');
 
 /* ================= 길가 ================= */
 let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
@@ -446,26 +533,18 @@ function signMat(text,col,fg){const k=text+col;if(signCache[k])return signCache[
 const bgeo=new THREE.BoxGeometry(1,1,1),pgeo=new THREE.PlaneGeometry(1,1);
 function building(s,side,w,dep,floors,opt){opt=opt||{};const q=at(s),off=side*((opt.d0||eSide(side,s)+5.7)+dep/2),h=floors*3.3+(opt.extra||0);
   const wi=opt.wi!=null?opt.wi:Math.floor(rnd()*WALLS.length);const fm=opt.mat||facade(floors,wi,opt.shop!==false);
-  const m=new THREE.Mesh(bgeo,[fm,fm,roofM,roofM,fm,fm]);m.scale.set(w,h,dep);
-  const cx=q.x+q.nx*off,cz=q.z+q.nz*off;m.position.set(cx,h/2,cz);m.rotation.y=Math.atan2(q.nx,q.nz);scene.add(m);
+  const cx=q.x+q.nx*off,cz=q.z+q.nz*off;if(!opt.force&&!clearOfRoad(cx,cz,s,(opt.clr||0)+Math.max(w,dep)/2+15))return null;
+  const m=new THREE.Mesh(bgeo,[fm,fm,roofM,roofM,fm,fm]);m.scale.set(w,h,dep);m.position.set(cx,h/2,cz);m.rotation.y=Math.atan2(q.nx,q.nz);scene.add(m);
   const fx=cx-q.nx*side*(dep/2+0.14),fz=cz-q.nz*side*(dep/2+0.14),ry=Math.atan2(-side*q.nx,-side*q.nz);
   const addSign=(text,col,y,sw,sh,fg)=>{const p=new THREE.Mesh(pgeo,signMat(text,col,fg));p.scale.set(sw,sh,1);p.position.set(fx,y,fz);p.rotation.y=ry;scene.add(p)};
   if(opt.sign)addSign(opt.sign,opt.signCol||'#0b6b3a',opt.signY||Math.min(h-1,4.4),Math.min(w*0.9,opt.signW||14),opt.signH||1.6,opt.signFg);
   else if(opt.shop!==false){addSign(pick(SHOP),pick(SIGNC),3.95,Math.min(w*0.85,10),1.25);if(floors>2&&rnd()<0.7)addSign(pick(SHOP),pick(SIGNC),7.3,Math.min(w*0.7,8),1.1)}
   return m}
 /* 랜드마크 */
-const LM=[
-  {s:S0+12,side:-1,text:'하남21세기 자동차운전학원',col:'#0a4ea2',fl:4,w:26},
-  {s:SZ,side:1,text:'세화유치원',col:'#f39c12',fl:3,w:20,fg:'#fff'},
-  {s:SMIL+40,side:-1,text:'행복식자재마트',col:'#c8102e',fl:2,w:30},
-  {s:SIG_EDU.s+38,side:-1,text:'광주하남교육지원청',col:'#1d3557',fl:4,w:34},
-  {s:SIG_AIP.s-40,side:1,text:'현대아이파크',col:'#0b6b3a',fl:3,w:22},
-  {s:SU+48,side:-1,text:'이마트',col:'#f2c200',fl:5,w:48,fg:'#3b3b3b'},
-  {s:SU-42,side:1,text:'삼성프라자',col:'#1428a0',fl:3,w:22}
-];
+const LM=(BASE.lm||[]).concat(CD.lm&&CD.base?CD.lm:[]).filter(l=>K[l[0]]||l[0]==='start').map(([k,off,side,text,col,fl,w,fg])=>({s:ks(k)+off,side,text,col,fl,w,fg}));
 const lmS=[];
-for(const L of LM){const s=L.s;lmS.push([s-L.w/2-4,s+L.w/2+4,L.side]);
-  building(s,L.side,L.w,16,L.fl,{sign:L.text,signCol:L.col,signFg:L.fg,signW:L.w*0.85,signH:2.1,signY:L.fl*3.3-1.6,shop:false,wi:6})}
+for(const L of LM){const s=L.s;if(s<5||s>LEN-5)continue;lmS.push([s-L.w/2-4,s+L.w/2+4,L.side]);
+  building(s,L.side,L.w,16,L.fl,{force:true,sign:L.text,signCol:L.col,signFg:L.fg,signW:L.w*0.85,signH:2.1,signY:L.fl*3.3-1.6,shop:false,wi:6})}
 /* 상가 건물 줄 */
 const avoid=(s,side)=>SIGS.some(g=>Math.abs(s-g.s)<24)||lmS.some(([a,b,sd])=>sd===side&&s>a&&s<b)||BUS.some(b=>Math.abs(b.s-s)<9&&(b.leg==='S'?1:-1)===side);
 for(const side of [1,-1]){let s=6;while(s<LEN-6){const w=9+rnd()*12;const c=s+w/2;
@@ -479,7 +558,7 @@ function aptMat(fl,n){const k=fl+'-'+n;if(aptCache[k])return aptCache[k];
     g.fillStyle='#e9e7e1';g.fillRect(0,0,w,FH*1.4);g.fillStyle='#3d6a9e';g.font='900 '+Math.floor(FH*1.1)+'px '+KF;g.textAlign='center';g.textBaseline='middle';g.fillText(n+'동',w/2,FH*0.75)},256,Math.min(1024,fl*20));
   return aptCache[k]=new THREE.MeshLambertMaterial({map:t})}
 for(const side of [1,-1]){let s=30+rnd()*60;while(s<LEN-20){if(!SIGS.some(g=>Math.abs(s-g.s)<40)){const fl=12+Math.floor(rnd()*14),m=aptMat(fl,100+Math.floor(rnd()*12)+1);
-    building(s,side,30+rnd()*18,13,fl*0.88,{mat:m,shop:false,d0:eSide(side,s)+44+rnd()*70})}
+    building(s,side,30+rnd()*18,13,fl*0.88,{clr:10,mat:m,shop:false,d0:eSide(side,s)+44+rnd()*70})}
   s+=70+rnd()*70}}
 /* 산 */
 {const cx=P[N>>1].x,cz=P[N>>1].z,cols=[0x7d8f86,0x8597a0,0x74887c,0x8d9ca6];
@@ -489,17 +568,17 @@ for(const side of [1,-1]){let s=30+rnd()*60;while(s<LEN-20){if(!SIGS.some(g=>Mat
 /* 가로수·전봇대·가로등 */
 {const trunk=[],br=[],ever=[],pole=[],arm=[],lp=[],la=[],lh=[];const wires=[];
   const tTrunk=new THREE.CylinderGeometry(0.12,0.2,4.2,6),tBr=new THREE.CylinderGeometry(0.04,0.08,2.4,4),tCone=new THREE.ConeGeometry(1.3,4.2,7);
-  for(const side of [1,-1])for(let s=6;s<LEN;s+=11+rnd()*3){if(SIGS.some(g=>Math.abs(s-g.s)<18)||BUS.some(b=>Math.abs(b.s-s)<8))continue;const [x,z]=W(s,side*(eSide(side,s)+4.0));
+  for(const side of [1,-1])for(let s=6;s<LEN;s+=11+rnd()*3){if(SIGS.some(g=>Math.abs(s-g.s)<18)||BUS.some(b=>Math.abs(b.s-s)<8))continue;const [x,z]=W(s,side*(eSide(side,s)+4.0));if(!clearOfRoad(x,z,s,13))continue;
     if(rnd()<0.18){ever.push(M4(x,2.6,z,0,1,1,1));trunk.push(M4(x,0.6,z,0,1,0.3,1));continue}
     trunk.push(M4(x,2.1,z));for(let k=0;k<4;k++){const a=rnd()*6.28;br.push(M4(x+Math.cos(a)*0.5,4.6,z+Math.sin(a)*0.5,a,1,1,1,0,0.5+rnd()*0.3))}}
   inst(tTrunk,lam(0x5e4b3c),trunk);inst(tBr,lam(0x6a5646),br);inst(tCone,lam(0x3f5b3a),ever);
   const gPole=new THREE.CylinderGeometry(0.14,0.2,10,8),gArm=new THREE.BoxGeometry(2.2,0.12,0.12);let prev=null;
-  for(let s=8;s<LEN;s+=36){if(SIGS.some(g=>Math.abs(s-g.s)<14))continue;const q=at(s),[x,z]=W(s,eS(s)+3.3);pole.push(M4(x,5,z));const ry=Math.atan2(-q.nz,q.nx);arm.push(M4(x,9.3,z,ry));
+  for(let s=8;s<LEN;s+=36){if(SIGS.some(g=>Math.abs(s-g.s)<14))continue;const q=at(s),[x,z]=W(s,eS(s)+3.3);if(!clearOfRoad(x,z,s,13)){prev=null;continue}pole.push(M4(x,5,z));const ry=Math.atan2(-q.nz,q.nx);arm.push(M4(x,9.3,z,ry));
     const pts=[-0.9,0,0.9].map(o=>[x+q.nx*o,9.35,z+q.nz*o]);if(prev)for(let k=0;k<3;k++)wires.push(...prev[k],...pts[k]);prev=pts}
   inst(gPole,lam(0x9b9a95),pole);inst(gArm,lam(0x6f6e6a),arm);
   const wg=new THREE.BufferGeometry();wg.setAttribute('position',new THREE.Float32BufferAttribute(wires,3));scene.add(new THREE.LineSegments(wg,new THREE.LineBasicMaterial({color:0x2a2a2a})));
   const gLp=new THREE.CylinderGeometry(0.09,0.13,9,6),gLa=new THREE.BoxGeometry(2.6,0.1,0.1),gLh=new THREE.BoxGeometry(0.7,0.18,0.35);
-  for(const side of [1,-1])for(let s=20+(side>0?0:22);s<LEN;s+=44){if(SIGS.some(g=>Math.abs(s-g.s)<14))continue;const q=at(s),e=eSide(side,s),[x,z]=W(s,side*(e+2.3)),ry=Math.atan2(-q.nz,q.nx);
+  for(const side of [1,-1])for(let s=20+(side>0?0:22);s<LEN;s+=44){if(SIGS.some(g=>Math.abs(s-g.s)<14))continue;const q=at(s),e=eSide(side,s),[x,z]=W(s,side*(e+2.3)),ry=Math.atan2(-q.nz,q.nx);if(!clearOfRoad(x,z,s,13))continue;
     lp.push(M4(x,4.5,z));const [ax,az]=W(s,side*(e+1.0));la.push(M4(ax,8.95,az,ry));const [hx,hz]=W(s,side*(e-0.2));lh.push(M4(hx,8.85,hz,ry))}
   inst(gLp,lam(0x7c8187),lp);inst(gLa,lam(0x7c8187),la);inst(gLh,lam(0xdadad0),lh);
 }
@@ -521,10 +600,9 @@ function roadSign(s,leg,mat,w,h,y){const side=leg==='S'?1:-1,[x,z]=W(s,side*(eSi
   const p=new THREE.Mesh(signPole,poleMat);p.scale.y=y;p.position.set(x,y/2,z);scene.add(p)}
 const m30=new THREE.MeshBasicMaterial({map:circTex(30),transparent:true,side:THREE.DoubleSide}),m50=new THREE.MeshBasicMaterial({map:circTex(50),transparent:true,side:THREE.DoubleSide});
 const mZone=new THREE.MeshLambertMaterial({map:tex((g,w,h)=>{g.fillStyle='#ffd400';g.fillRect(0,0,w,h);g.fillStyle='#111';g.font='900 54px '+KF;g.textAlign='center';g.textBaseline='middle';g.fillText('어린이보호구역',w/2,h/2+3)},420,96),side:THREE.DoubleSide});
-roadSign(ZONE[0]-8,'S',m30,1.1,1.1,2.6);roadSign(ZONE[0]-8.3,'S',mZone,2.2,0.5,3.5);
-roadSign(ZONE[1]+8,'N',m30,1.1,1.1,2.6);roadSign(ZONE[1]+8.3,'N',mZone,2.2,0.5,3.5);
-for(const s of [ZONE[1]+45,SPD_ZONE[0],SIG_AIP.s+60,SIG_PAB.s+50])roadSign(s,'S',m50,1.1,1.1,2.6);
-for(const s of [SIG_U.s-120,SIG_PAB.s-60,SIG_EDU.s-60,SIG_MIL.s-60])roadSign(s,'N',m50,1.1,1.1,2.6);
+for(const Z of ZONES){roadSign(Z[0]-8,'S',m30,1.1,1.1,2.6);roadSign(Z[0]-8.3,'S',mZone,2.2,0.5,3.5);roadSign(Z[1]+8,'N',m30,1.1,1.1,2.6);roadSign(Z[1]+8.3,'N',mZone,2.2,0.5,3.5)}
+if(SPD)roadSign(SPD.a,SPD.leg,m50,1.1,1.1,2.6);
+for(let s=S0+300;s<LEN-60;s+=520){if(!inBox(s)&&!inZoneS(s)){roadSign(s,'S',m50,1.1,1.1,2.6);roadSign(s+40,'N',m50,1.1,1.1,2.6)}}
 /* 끝 방호벽 */
 for(const s of [1,LEN-1]){const q=at(s);const m=new THREE.Mesh(new THREE.BoxGeometry(24,1.0,0.6),lam(0xdedede));m.position.set(q.x,0.5,q.z);m.rotation.y=Math.atan2(q.tx,q.tz);scene.add(m)}
 
@@ -548,12 +626,12 @@ function mkSignal(g,leg){const f=leg==='S'?-1:1,sFar=g.s-f*12,q=at(sFar),side=le
   const [hx,hz]=W(sFar,side*dh);head(g,hx,6.35,hz,ry);
   const [h2x,h2z]=W(sFar,side*dp);head(g,h2x+f*q.tx*0.3,3.3,h2z+f*q.tz*0.3,ry,1);
   const [nx,nz]=W(sFar,side*Math.min(dp-1.5,dh+3.6));const pl=new THREE.Mesh(pgeo,plateMat(g.name.replace('하남·광주','')));pl.scale.set(2.8,0.52,1);pl.position.set(nx+f*q.tx*0.12,6.95,nz+f*q.tz*0.12);pl.rotation.y=ry;scene.add(pl)}
-SIGS.forEach(g=>{mkSignal(g,'S');mkSignal(g,'N')});
+SIGS.forEach(g=>{if(g.only!=='N')mkSignal(g,'S');if(g.only!=='S')mkSignal(g,'N')});
 /* 보행 신호등 */
 const manTex=(walk)=>tex((g)=>{g.fillStyle='#111';g.fillRect(0,0,64,64);g.fillStyle='#fff';g.beginPath();g.arc(32,13,6,0,7);g.fill();
   if(walk){g.fillRect(27,21,10,18);g.fillRect(22,38,6,18);g.fillRect(36,38,6,18);g.fillRect(19,24,6,12);g.fillRect(39,24,6,12)}else{g.fillRect(26,21,12,20);g.fillRect(27,40,4,18);g.fillRect(33,40,4,18);g.fillRect(22,22,4,16);g.fillRect(38,22,4,16)}},64,64);
 const mRedMan=manTex(0),mGrnMan=manTex(1);
-for(const g of SIGS)for(const cs of [-10.4,10.4])for(const side of [1,-1]){const s=g.s+cs,q=at(s),[x,z]=W(s+Math.sign(cs)*2.6,side*(Math.max(eSide(side,g.s-20),eSide(side,g.s+20))+2.5));
+for(const g of SIGS)if(!g.noBuild)for(const cs of [-10.4,10.4])for(const side of [1,-1]){const s=g.s+cs,q=at(s),[x,z]=W(s+Math.sign(cs)*2.6,side*(Math.max(eSide(side,g.s-20),eSide(side,g.s+20))+2.5));
   const grp=new THREE.Group();grp.position.set(x,2.6,z);grp.rotation.y=Math.atan2(-side*q.nx,-side*q.nz);
   grp.add(new THREE.Mesh(new THREE.BoxGeometry(0.42,0.82,0.2),houseM));
   const r=new THREE.MeshBasicMaterial({map:mRedMan,color:0x331111}),gr=new THREE.MeshBasicMaterial({map:mGrnMan,color:0x113311});
@@ -599,12 +677,12 @@ function freeAt(leg,lane,s,gapA,gapB,skip){const sg=leg==='S'?1:-1;
 function placeRoute(v,leg,lane,s,spd){Object.assign(v,{mode:'route',leg,lane,tl:lane,d:lcd(leg,lane),s,v:spd,ig:null,go:false,intent:null,stopT:0,served:{},bez:null,cr:null});v.g.visible=true}
 function spawnRoute(v,init){for(let k=0;k<14;k++){const leg=rnd()<0.5?'S':'N';let s;
     if(init)s=car.s-200+rnd()*640;else s=rnd()<0.5?car.s+380+rnd()*80:car.s-260+rnd()*30;
-    if(s<12||s>LEN-14||inBox(s)||(leg==='S'&&s>SU-40)||(leg==='N'&&s>SU-12))continue;
+    if(s<12||s>LEN-14||inBox(s)||(leg==='S'&&s>SMAXS)||(leg==='N'&&s>SMAXN))continue;
     if(Math.abs(s-car.s)<40)continue;
     const nl=Math.min(NLleg(leg,s),NLleg(leg,s+(leg==='S'?40:-40)));if(nl===1&&rnd()<0.6)continue;if(v.type==='bus'&&nl<3)continue;const lane=v.type==='bus'?nl:1+Math.floor(rnd()*nl);if(!freeAt(leg,lane,s,22,18,v))continue;
     placeRoute(v,leg,lane,s,init?v.vmax*0.6:v.vmax*0.85);return true}
   v.mode='idle';v.g.visible=false;return false}
-function spawnCross(v,init){const near=SIGS.filter(g=>Math.abs(g.s-car.s)<380);if(!near.length){v.mode='idle';v.g.visible=false;return}
+function spawnCross(v,init){const near=SIGS.filter(g=>!g.noBuild&&Math.abs(g.s-car.s)<380);if(!near.length){v.mode='idle';v.g.visible=false;return}
   for(let k=0;k<8;k++){const g=pick(near),dir=rnd()<0.5?1:-1,e={x:g.Nv.x*dir,z:g.Nv.z*dir},w=rnd()<0.5?1.75:5.25,q=init?-150+rnd()*260:-160+rnd()*40;
     if(Math.abs(q)<16)continue;
     if(VEH.some(o=>o.mode==='cross'&&o.cr.g===g&&o.cr.e.x*e.x+o.cr.e.z*e.z>0.9&&Math.abs(o.cr.w-w)<1&&Math.abs(o.cr.q-q)<14))continue;
@@ -615,7 +693,7 @@ function setupTraffic(){for(const v of VEH){scene.remove(v.g)}VEH.length=0;exam=
   const [nr,nc]=TCOUNT[cfg.traffic]||TCOUNT[1];
   for(let i=0;i<nr;i++){const v=newVeh(vehType(),'main');spawnRoute(v,true)}
   for(let i=0;i<nc;i++){const t=vehType();const v=newVeh(t==='bus'?'sedan':t,'cross');spawnCross(v,true)}
-  if(cfg.exam){exam=newVeh('exam','exam');exam.exam=true;exam.vmax=13;placeRoute(exam,'S',NLS(S0+30),S0+30,0)}
+  if(cfg.exam){exam=newVeh('exam','exam');exam.exam=true;exam.vmax=13;const es=CD.start.leg==='S'?START_S+24:START_S-24;placeRoute(exam,CD.start.leg,NLleg(CD.start.leg,es),es,0)}
   for(const p of PEDS)scene.remove(p.g);PEDS.length=0;
   for(let i=0;i<18;i++){const g=new THREE.Group(),c=pick([0x2b3a55,0x7a2e2e,0x3d3d3d,0x8a7a5a,0x2f5d4a,0xc9c1b0]);
     const b=new THREE.Mesh(bgeo,lam(c));b.scale.set(0.45,0.72,0.3);b.position.y=1.12;g.add(b);
@@ -623,17 +701,16 @@ function setupTraffic(){for(const v of VEH){scene.remove(v.g)}VEH.length=0;exam=
     const l=new THREE.Mesh(bgeo,lam(0x26282c));l.scale.set(0.36,0.8,0.24);l.position.y=0.4;g.add(l);
     g.visible=false;scene.add(g);PEDS.push({g,on:false,s:0,d:0,dir:1,v:1.2,ph:0})}}
 
-function decide(v,g){const L=v.lane;
-  if(v.exam)return g===SIG_MIL?(v.leg==='S'?'route-left':'route-right'):(g===SIG_U&&v.leg==='S')?'uturn':'straight';
-  if(v.leg==='N'&&g===SIG_MIL)return L===3?'route-right':'left';
-  if(v.leg==='S'&&g===SIG_U)return L===1?(rnd()<0.6?'uturn':'left'):L===2?'left':'right';
-  if(v.leg==='S'&&g===SIG_MIL)return 'route-left';
+function decide(v,g){const L=v.lane,mv=v.leg==='S'?g.moveS:g.moveN,nl=NLleg(v.leg,v.s);
+  if(v.exam)return mv==='left'?'route-left':mv==='right'?'route-right':mv;
+  if(mv==='uturn')return L===1?(rnd()<0.6?'uturn':'left'):L===2?'left':'right';
+  if(mv==='left')return L>2?'right':'route-left';
+  if(mv==='right')return (L===1&&nl>=3)?'left':'route-right';
   if(v.type==='bus')return 'straight';
-  if(L===1&&rnd()<0.22)return 'left';if(L===3&&rnd()<0.22)return 'right';return 'straight'}
+  if(L===1&&rnd()<0.22)return 'left';if(L===nl&&L>1&&rnd()<0.22)return 'right';return 'straight'}
 function nextSig(leg,s){let best=null,bd=1e9;for(const g of SIGS){const sl=leg==='S'?g.slS:g.slN,d=leg==='S'?sl-s:s-sl;if(d>-6&&d<bd){bd=d;best=g}}return best?{g:best,dist:bd}:null}
 function idm(v,v0,gap,vl){const a=1.7,b=2.6,s0=2.3,T=1.3;const ss=s0+Math.max(0,v*T+v*(v-vl)/(2*Math.sqrt(a*b)));
   return Math.max(-9,Math.min(a,a*(1-Math.pow(v/Math.max(v0,0.3),4)-(gap>0.05?(ss/gap)**2:400))))}
-const courseP=(leg,s)=>leg==='S'?s:2*US-s;
 
 function updRoute(v,dt){
   const sg=v.leg==='S'?1:-1,p=sg*v.s;let gap=1e9,vl=0,v0=v.vmax;
@@ -641,13 +718,15 @@ function updRoute(v,dt){
     if(o.lane!==v.lane&&o.tl!==v.lane&&o.lane!==v.tl&&o.tl!==v.tl)continue;const dp=sg*o.s-p;if(dp<=0)continue;const gg=dp-(v.L+o.L)/2;if(gg<gap){gap=gg;vl=o.v}}
   for(const o of VEH)if(o.mode==='arc'&&v.leg==='N'&&o!==v){const dp=sg*o.s-p;if(dp>0&&dp<20&&v.lane<=2){const gg=dp-v.L/2-3;if(gg<gap){gap=gg;vl=0}}}
   if(car.leg===v.leg&&!(car.uStart&&!car.uDone)&&(Math.abs(car.d-lcd(v.leg,v.lane))<2.5||Math.abs(car.d-lcd(v.leg,v.tl))<2.5)){const dp=sg*car.s-p;if(dp>0){const gg=dp-(v.L+4.5)/2;if(gg<gap){gap=gg;vl=car.v}}}
-  if(v.s>ZONE[0]-15&&v.s<ZONE[1]+5)v0=Math.min(v0,7.8);
+  if(inZoneS(v.s)||inZoneS(v.s+sg*15))v0=Math.min(v0,7.8);
   if(NLleg(v.leg,v.s)===1)v0=Math.min(v0,11);
   // 시험차
-  if(v.exam){const lead=courseP(v.leg,v.s)-courseP(car.leg,car.s);
+  if(v.exam){const ecp=cp(v.leg,v.s),lead=ecp-cp(car.leg,car.s);
     if(!car.startChk)v0=0;else if(lead>95)v0=0;else if(lead>65)v0=Math.min(v0,5);
-    if(v.leg==='S'){v.tl=v.s<SMIL-LN.apLen?1:v.s<SIG_AIP.s+15?2:1}else{v.tl=v.s>SEDU_PASS-10?2:3;
-      if(v.s<S0+120){const gg=(v.s-(S0-4))-v.L/2;if(gg<gap){gap=Math.max(0.05,gg);vl=0}if(gg<3&&v.v<0.2){v.mode='park'}}}}
+    const nx=STEPS.find(t=>t.lane&&t.cp>ecp-2&&t.cp-ecp<300);
+    if(nx&&nx.leg===v.leg){const want=nx.lane==='R'?NLleg(v.leg,v.s):Array.isArray(nx.lane)?nx.lane[0]:nx.lane;v.tl=Math.min(want,NLleg(v.leg,v.s))}
+    if(v.leg===CD.end.leg&&END_CP-ecp<160)v.tl=NLleg(v.leg,v.s);
+    if(v.leg===CD.end.leg){const gg=(END_CP+4-ecp)-v.L/2;if(gg<120){if(gg<gap){gap=Math.max(0.05,gg);vl=0}if(gg<3&&v.v<0.2){v.mode='park'}}}}
   // 신호
   const ns=nextSig(v.leg,v.s);
   if(ns){const g=ns.g,front=ns.dist-v.L/2;if(v.ig!==g){v.ig=g;v.go=false;v.intent=null}
@@ -661,6 +740,7 @@ function updRoute(v,dt){
     else{if(okMove(mv,ph)){if(front<12)v.go=true}
       else if(!v.go){if(yelFor(mv,ph)&&front<v.v*v.v/6+1.5&&v.v>3)v.go=true;else if(front>-1.5&&front-1<gap){gap=Math.max(0.05,front-1);vl=0}}
       if(mv==='left'&&front<0.5&&v.lane<=2&&(v.go||okMove(mv,ph))){startTurn(v,g,'left');return}}}
+  if(JFROM!=null&&v.leg==='S'&&v.s>=JFROM-v.L/2-1&&(v.go||!ns||ns.g.s<JFROM-20)){startJump(v);return}
   // 버스정류장
   if(v.type==='bus'&&v.lane===3)BUS.forEach((b,i)=>{if(b.leg!==v.leg||v.served[i])return;const dd=sg*(b.s-v.s);if(dd<-2||dd>60)return;
     if(dd<1.5&&v.v<0.3){v.stopT+=dt;if(v.stopT>7){v.served[i]=1;v.stopT=0}}if(!v.served[i]&&dd<gap+v.L/2){gap=Math.max(0.05,dd);vl=0}});
@@ -673,17 +753,23 @@ function updRoute(v,dt){
   const td=lcd(v.leg,v.tl),diff=td-v.d,st=Math.min(Math.abs(diff),1.15*dt*Math.max(1,v.v/8));const prevd=v.d;v.d+=Math.sign(diff)*st;if(Math.abs(td-v.d)<0.04){v.d=td;v.lane=v.tl}
   else if(Math.abs(v.d-lcd(v.leg,v.tl))<LW/2)v.lane=v.tl;
   poseRoute(v,(v.d-prevd)/dt,dt);
-  if(!v.exam&&(v.s<car.s-290||v.s>car.s+480||v.s<6||(v.leg==='S'&&v.s>SU+30)))v.role==='cross'?spawnCross(v):spawnRoute(v)}
+  if(!v.exam&&(v.s<car.s-290||v.s>car.s+480||v.s<6||(v.leg==='S'&&v.s>SMAXS+70)))v.role==='cross'?spawnCross(v):spawnRoute(v)}
 function poseRoute(v,dd,dt){const q=at(v.s),sg=v.leg==='S'?1:-1;v.x=q.x+q.nx*v.d;v.z=q.z+q.nz*v.d;
   const fx=sg*q.tx,fz=sg*q.tz;let h=Math.atan2(fz,fx);const lat=(sg>0?dd:-dd);h+=Math.atan2(lat,Math.max(v.v,1.5));v.h=h}
 function startTurn(v,g,kind){const sg=v.leg==='S'?1:-1,f={x:g.Tv.x*sg,z:g.Tv.z*sg},r=rot(f),e=kind==='right'?r:{x:-r.x,z:-r.z},re=rot(e),off=kind==='right'?5.25:(v.lane===2?5.25:1.75);
   const P0={x:v.x,z:v.z},P2={x:g.C.x+e.x*16+re.x*off,z:g.C.z+e.z*16+re.z*off},a=(P2.x-P0.x)*f.x+(P2.z-P0.z)*f.z,P1={x:P0.x+f.x*a,z:P0.z+f.z*a};
   let len=0,px=P0.x,pz=P0.z;for(let i=1;i<=10;i++){const t=i/10,x=(1-t)*(1-t)*P0.x+2*(1-t)*t*P1.x+t*t*P2.x,z=(1-t)*(1-t)*P0.z+2*(1-t)*t*P1.z+t*t*P2.z;len+=Math.hypot(x-px,z-pz);px=x;pz=z}
   v.mode='turn';v.bez={P0,P1,P2,t:0,len,g,e,off}}
+function startJump(v){const fx=Math.cos(v.h),fz=Math.sin(v.h),lane=Math.min(2,NLN(JTO-12)),st=JTO-12,[x2,z2]=W(st,lcd('N',lane)),q=at(st),gx=-q.tx,gz=-q.tz;
+  const P0={x:v.x,z:v.z},P2={x:x2,z:z2};const det=fx*(-gz)-fz*(-gx);let P1;
+  if(Math.abs(det)>0.2){const rx=P2.x-P0.x,rz=P2.z-P0.z,a=(rx*(-gz)-rz*(-gx))/det;P1={x:P0.x+fx*Math.max(2,Math.min(30,a)),z:P0.z+fz*Math.max(2,Math.min(30,a))}}else P1={x:(P0.x+P2.x)/2,z:(P0.z+P2.z)/2};
+  let len=0,px=P0.x,pz=P0.z;for(let i=1;i<=10;i++){const t=i/10,x=(1-t)*(1-t)*P0.x+2*(1-t)*t*P1.x+t*t*P2.x,z=(1-t)*(1-t)*P0.z+2*(1-t)*t*P1.z+t*t*P2.z;len+=Math.hypot(x-px,z-pz);px=x;pz=z}
+  v.mode='turn';v.bez={P0,P1,P2,t:0,len,jump:{s:st,lane}}}
 function updTurn(v,dt){const b=v.bez;v.v+=(Math.min(v.vmax,7)-v.v)*Math.min(1,dt*1.5);b.t+=v.v*dt/b.len;const t=Math.min(1,b.t);
   v.x=(1-t)*(1-t)*b.P0.x+2*(1-t)*t*b.P1.x+t*t*b.P2.x;v.z=(1-t)*(1-t)*b.P0.z+2*(1-t)*t*b.P1.z+t*t*b.P2.z;
   const dx=2*(1-t)*(b.P1.x-b.P0.x)+2*t*(b.P2.x-b.P1.x),dz=2*(1-t)*(b.P1.z-b.P0.z)+2*t*(b.P2.z-b.P1.z);v.h=Math.atan2(dz,dx);v.a=0;
-  if(b.t>=1){v.mode='cross';v.cr={g:b.g,e:b.e,w:b.off,q:16,out:true}}}
+  if(b.t>=1){if(b.jump){if(!v.exam&&Math.abs(b.jump.s-car.s)>480){v.role==='cross'?spawnCross(v):spawnRoute(v);return}Object.assign(v,{mode:'route',leg:'N',s:b.jump.s,lane:b.jump.lane,tl:b.jump.lane,d:lcd('N',b.jump.lane),ig:null,go:false,intent:null});poseRoute(v,0,0);return}
+    v.mode='cross';v.cr={g:b.g,e:b.e,w:b.off,q:16,out:true}}}
 function updArc(v,dt){const R=LW;v.th+=Math.max(v.v,3.5)*dt/R;v.v=Math.max(v.v,3.5);const th=Math.min(Math.PI,v.th);
   v.s=v.us+R*Math.sin(th);v.d=lcd('S',1)-R+R*Math.cos(th);const q=at(v.s);v.x=q.x+q.nx*v.d;v.z=q.z+q.nz*v.d;
   const ds_=Math.cos(th),dd_=-Math.sin(th);v.h=Math.atan2(q.tz*ds_+q.nz*dd_,q.tx*ds_+q.nx*dd_);
@@ -713,9 +799,9 @@ function updTraffic(dt){for(const v of VEH){
 
 /* ================= 플레이어 ================= */
 const car={};const pen=[];let score=100,dq=[],tGame=0,running=false,paused=false,finished=false;
-function resetCar(){const s=S0+6,nl0=NLS(s),q=at(s),[x,z]=W(s,lcd('S',nl0));
-  Object.assign(car,{x,z,h:Math.atan2(q.tz,q.tx),v:0,w:0,thr:0,brk:0,sL:false,sR:false,tL:-99,tR:-99,peak:false,i:Math.floor(s/ds),
-    leg:'S',s,prevS:s,d:lcd('S',nl0),lane:nl0,crept:false,uStart:false,uDone:false,maxZ:0,cool:{},fired:{},startChk:false});
+function resetCar(){const leg=CD.start.leg,s=START_S,nl0=NLleg(leg,s),q=at(s),[x,z]=W(s,lcd(leg,nl0));
+  Object.assign(car,{x,z,h:leg==='S'?Math.atan2(q.tz,q.tx):Math.atan2(-q.tz,-q.tx),v:0,w:0,thr:0,brk:0,sL:false,sR:false,tL:-99,tR:-99,peak:false,i:Math.floor(s/ds),
+    leg,s,prevS:s,d:lcd(leg,nl0),lane:nl0,crept:false,uStart:false,uDone:false,jumped:false,maxZ:0,cool:{},fired:{},startChk:false,cp:0,prevCP:0});car.cp=car.prevCP=cp(leg,s);
   pen.length=0;score=100;dq=[];tGame=0;finished=false;ANN.forEach(a=>a.done=false);CHK.forEach(c=>c.done=false);INS.forEach(c=>c.done=false);
   $('toast').innerHTML='';updScore();setupTraffic()}
 
@@ -725,43 +811,20 @@ try{lv();speechSynthesis.onvoiceschanged=lv}catch(e){}
 function say(t,urgent){if(!cfg.voice)return;try{if(urgent)speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';u.rate=1.05;if(voices[0])u.voice=voices[0];speechSynthesis.speak(u)}catch(e){}}
 let AC=null;function tick(hi){if(!AC)return;try{const o=AC.createOscillator(),g=AC.createGain();o.type='square';o.frequency.value=hi?1300:900;g.gain.setValueAtTime(0.05,AC.currentTime);g.gain.exponentialRampToValueAtTime(0.0001,AC.currentTime+0.04);o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+0.05)}catch(e){}}
 
-/* 안내·채점 지점 */
-const ANN=[],INS=[],CHK=[];
-const ann=(leg,s,t)=>ANN.push({leg,s,t,done:false}),ins=(leg,s,t)=>INS.push({leg,s,t,done:false}),chk=(leg,s,fn)=>CHK.push({leg,s,fn,done:false});
-ins('S',ZONE[0],'어린이보호구역 · 30km/h 이하 (60m)');
-ann('S',ZONE[0]-35,'잠시 후 어린이보호구역입니다. 시속 30킬로 이하로 서행하세요.');
-ann('S',ZONE[1],'어린이보호구역을 벗어났습니다.');
-ins('S',SIG_MIL.slS,'밀목교차로 · 2차로에서 좌회전 (좌회전 신호)');
-ann('S',SIG_MIL.slS-300,'300미터 앞 밀목교차로, 2차로에서 좌회전입니다. 미리 2차로로 진입하세요.');
-ann('S',SIG_MIL.slS-100,'100미터 앞 밀목교차로. 2차로 유지, 좌회전 신호에 진행하세요.');
-chk('S',SIG_MIL.slS,()=>laneMust(2,'밀목교차로 2차로 좌회전'));
-ins('S',SPD_ZONE[0],'교육청 지시속도 구간 · 40km/h 이상 (50 이하)');
-ann('S',SPD_ZONE[0]-150,'교육청 교차로 지나 지시속도 구간입니다.');
-ann('S',SPD_ZONE[0],'지시속도 구간 시작. 시속 40킬로까지 가속하세요. 50은 넘지 마세요.');
-chk('S',SPD_ZONE[1],()=>{say('지시속도 구간 종료.');if(car.maxZ<40)penalty('spd','지시속도 미달 (최고 '+Math.round(car.maxZ)+'km/h)',5);else toast('지시속도 통과 ('+Math.round(car.maxZ)+'km/h)','ok')});
-ins('S',SIG_AIP.s+60,'현대아이파크입구 · 2차로 → 1차로 차로변경');
-ann('S',SIG_AIP.slS-200,'200미터 앞 현대아이파크 입구, 2차로에서 1차로로 차로변경합니다.');
-ann('S',SIG_AIP.slS-60,'왼쪽 방향지시등 켜고 1차로로 차로변경하세요.');
-chk('S',SIG_AIP.s+60,()=>laneMust(1,'현대아이파크입구 1차로 변경'));
-ins('S',UZ[1],'이마트입구 · 1차로에서 유턴 (좌회전 신호)');
-ann('S',UZ[1]-300,'300미터 앞 이마트 입구 유턴입니다. 1차로로 진행하세요.');
-ann('S',UZ[1]-100,'100미터 앞 유턴. 왼쪽 방향지시등 켜고 1차로 유턴 구역에서 좌회전 신호를 기다리세요.');
-chk('S',UZ[0],()=>laneMust(1,'유턴 1차로'));
-ins('N',SU-80,'유턴 후 2차로로 진입');
-chk('N',SU-80,()=>laneMust(2,'유턴 후 2차로 진입'));
-ins('N',SIG_EDU.slN,'하남·광주교육청 교차로 · 직진');
-ann('N',SIG_EDU.slN+200,'200미터 앞 교육청 교차로, 직진입니다.');
-ins('N',SEDU_PASS-40,'교육청 지나서 · 2차로 → 3차로 차로변경');
-ann('N',SIG_EDU.s-20,'교육청을 지나 2차로에서 3차로로 차로변경하세요. 오른쪽 방향지시등.');
-chk('N',SEDU_PASS-40,()=>laneMust(3,'교육청 지나 3차로 변경'));
-ins('N',SIG_MIL.slN,'밀목교차로 · 3차로에서 우회전 (학원 방향)');
-ann('N',SIG_MIL.slN+160,'잠시 후 밀목교차로에서 우회전합니다. 3차로 유지, 오른쪽 방향지시등.');
-ins('N',SMIL-50,'행복식자재마트 · 좌합류도로, 합류 차량 주의');
-ann('N',SMIL-20,'행복식자재마트 앞 좌측 합류도로입니다. 합류 차량에 주의하며 진행하세요.');
-ins('N',ZONE[1],'어린이보호구역 · 30km/h 이하');
-ann('N',ZONE[1]+35,'잠시 후 어린이보호구역입니다. 시속 30킬로 이하로 서행하세요.');
-ins('N',S0+18,'종료 · 오른쪽 방향지시등 켜고 정차');
-ann('N',S0+120,'잠시 후 종료 지점입니다. 오른쪽 방향지시등을 켜고 우측에 정차하세요.');
+/* 안내·채점 지점 (코스 정의에서 자동 생성, cp = 코스 진행 거리) */
+const ANN=[],INS=[],CHK=[],STEPS=[];
+const ann=(c,t)=>ANN.push({cp:c,t,done:false}),ins=(c,t)=>INS.push({cp:c,t,done:false}),chk=(c,fn)=>CHK.push({cp:c,fn,done:false});
+for(const Z of ZONES)for(const leg of CD.legs){const [lo,hi]=legRange(leg);if(Z[1]<Math.min(lo,hi)||Z[0]>Math.max(lo,hi))continue;
+  const en=leg==='S'?Z[0]:Z[1],ex=leg==='S'?Z[1]:Z[0],c=cp(leg,en);
+  ins(c,'어린이보호구역 · 30km/h 이하 (60m)');ann(c-35,'잠시 후 어린이보호구역입니다. 시속 30킬로 이하로 서행하세요.');ann(cp(leg,ex),'어린이보호구역을 벗어났습니다.')}
+if(SPD){const ca=cp(SPD.leg,SPD.a),cb=cp(SPD.leg,SPD.b);
+  ins(ca,SPD.name+' · 40km/h 이상 (50 이하)');ann(ca-150,'잠시 후 '+SPD.name+'입니다.');ann(ca,'지시속도 구간 시작. 시속 40킬로까지 가속하세요. 50은 넘지 마세요.');
+  chk(cb,()=>{say('지시속도 구간 종료.');if(car.maxZ<40)penalty('spd','지시속도 미달 (최고 '+Math.round(car.maxZ)+'km/h)',5);else toast('지시속도 통과 ('+Math.round(car.maxZ)+'km/h)','ok')})}
+for(const [leg,key,off,text,lane,voices] of CD.steps){if(key!=='start'&&!K[key])continue;const s=stepS(leg,key,off),c=cp(leg,s);
+  STEPS.push({leg,cp:c,lane,text});ins(c,text);for(const [d,t] of voices)ann(c-d,t);
+  if(lane)chk(c,()=>laneMust(lane,text.split(' · ')[0]))}
+ins(END_CP-10,CD.end.text);ann(END_CP-120,'잠시 후 종료 지점입니다. 오른쪽 방향지시등을 켜고 우측에 정차하세요.');
+INS.sort((a,b)=>a.cp-b.cp);STEPS.sort((a,b)=>a.cp-b.cp);
 
 /* 채점 */
 const toastBox=$('toast');
@@ -769,7 +832,8 @@ function toast(t,cls){const d=document.createElement('div');d.textContent=t;if(c
 function penalty(code,msg,pts,cool){const now=tGame;if(car.cool[code]!=null&&now-car.cool[code]<(cool||6))return;car.cool[code]=now;
   pen.push({t:now,msg,pts});if(pts==='실격'){dq.push(msg);toast('실격 · '+msg);say('실격. '+msg,true)}else{score-=pts;toast('-'+pts+'점 · '+msg);say(msg+'. '+pts+'점 감점')}updScore()}
 function updScore(){$('score').innerHTML=Math.max(0,score)+'<small> 점</small>'}
-function laneMust(n,what){if(car.lane===n)toast(what+' 통과','ok');else penalty('lane'+what,what+' 위반 (현재 '+(car.lane>0&&car.lane<4?car.lane+'차로':'차로 밖')+')',7)}
+function laneMust(n,what){const nl=NLleg(car.leg,car.s),ok=n==='R'?car.lane===nl:Array.isArray(n)?n.includes(car.lane):car.lane===n;
+  if(ok)toast(what+' 통과','ok');else penalty('lane'+what,what+' 차로 위반 (현재 '+(car.lane>0&&car.lane<4?car.lane+'차로':'차로 밖')+')',7)}
 
 /* ================= 입력 ================= */
 const keys={};
@@ -837,7 +901,10 @@ function step(dt){
   car.v=Math.max(0,car.v+a*dt);if(car.brk>0.2&&car.v<0.4)car.v=0;
   const delta=Math.max(-35,Math.min(35,car.w/cfg.ratio))*Math.PI/180;
   car.h+=car.v/2.7*Math.tan(delta)*dt;car.x+=Math.cos(car.h)*car.v*dt;car.z+=Math.sin(car.h)*car.v*dt;
-  const pr=project(car.x,car.z,car.i,40);car.i=pr.i;car.prevS=car.s;car.s=pr.s;car.d=pr.d;
+  let pr=project(car.x,car.z,car.i,40);
+  if(JFROM!=null&&car.leg==='S'&&car.s>JFROM-35){const ji=Math.floor(JTO/ds),p2=project(car.x,car.z,ji,25),q2=p2.q,dn=-(Math.cos(car.h)*q2.tx+Math.sin(car.h)*q2.tz);
+    if(Math.abs(p2.d)<eN(p2.s)+1&&p2.d<0.5&&dn>0.6&&Math.abs(p2.s-JTO)<45){pr=p2;car.leg='N';car.jumped=true;car.s=p2.s;car.prevS=p2.s;car.lane=0;toast('좌회전 완료 · 2차로로','info')}}
+  car.i=pr.i;car.prevS=car.s;car.s=pr.s;car.d=pr.d;car.prevCP=car.cp;car.cp=cp(car.leg,car.s);
   const q=pr.q,dot=Math.cos(car.h)*q.tx+Math.sin(car.h)*q.tz,kmh=car.v*3.6,box=inBox(car.s);
   const ce=eSide(car.d>=0?1:-1,car.s);
   if(!box&&Math.abs(car.d)>ce+1.25){penalty('curb','연석 접촉 · 차로 이탈',10,6);const [x,z]=W(car.s,Math.sign(car.d)*(ce+1.1));car.x=x;car.z=z;car.v*=0.4}
@@ -851,30 +918,31 @@ function step(dt){
   if(!car.startChk&&car.v>1){car.startChk=true;if(tGame-car.tL>4)penalty('start','출발 시 왼쪽 방향지시등 미사용',5)}
   if(car.leg==='S'){
     if(car.d<-0.4&&!car.uStart){
-      if(car.s>UZ[0]-3&&car.s<UZ[1]+3){car.uStart=true;const ph=phase(SIG_U,tGame).k;
+      if(SU!=null&&TURN&&TURN.type==='uturn'&&car.s>UZ[0]-3&&car.s<UZ[1]+3){car.uStart=true;const ph=phase(SIG_U,tGame).k;
         if(!okMove('uturn',ph))penalty('sigU','유턴 신호 위반 (좌회전 신호 아님)','실격',99);else toast('유턴 신호 확인','ok');
         if(tGame-car.tL>4)penalty('uL','유턴 시 왼쪽 방향지시등 미사용',5)}
-      else if(!box)penalty('center','중앙선 침범','실격',8)}
-    if(car.uStart&&dot<-0.8&&car.d<-0.5){car.leg='N';car.uDone=true;car.lane=laneOf();say('유턴 완료. 2차로로 진입하세요.',true)}
-    if(!car.uStart&&car.s>SIG_U.slS+1&&!car.fired.over){car.fired.over=1;penalty('over','유턴 지점 통과 · 코스 이탈','실격',99)}
-  }else if(car.d>0.4&&!box)penalty('center','중앙선 침범','실격',8);
+      else if(!box&&!(JFROM!=null&&car.s>JFROM-30))penalty('center','중앙선 침범','실격',8)}
+    if(car.uStart&&dot<-0.8&&car.d<-0.5){car.leg='N';car.uDone=true;car.lane=laneOf();car.cp=car.prevCP=cp('N',car.s);say('유턴 완료. 2차로로 진입하세요.',true)}
+    if(TURN&&TURN.type==='uturn'&&!car.uStart&&car.s>SIG_U.slS+1&&!car.fired.over){car.fired.over=1;penalty('over','유턴 지점 통과 · 코스 이탈','실격',99)}
+  }else if(car.d>0.4&&!box&&!(car.jumped&&Math.abs(car.s-JTO)<30))penalty('center','중앙선 침범','실격',8);
   const ln=laneOf();
   if(!box&&!(car.uStart&&!car.uDone)&&ln>=1&&ln<=3&&ln!==car.lane){
     if(car.lane>=1&&car.lane<=3){const need=ln<car.lane?'L':'R',last=need==='L'?car.tL:car.tR;if(tGame-last>4)penalty('lc','진로변경 시 방향지시등 미사용',5,4)}
     car.lane=ln}
-  const inZone=car.s>ZONE[0]&&car.s<ZONE[1];
+  const inZone=inZoneS(car.s);
   if(inZone&&kmh>31)penalty('zone','어린이보호구역 속도 위반 ('+Math.round(kmh)+'km/h)','실격',99);else if(kmh>51)penalty('speed','제한속도 초과 ('+Math.round(kmh)+'km/h)',10,10);
-  if(car.leg==='S'&&car.s>SPD_ZONE[0]&&car.s<SPD_ZONE[1])car.maxZ=Math.max(car.maxZ,kmh);
+  if(SPD&&car.leg===SPD.leg&&car.s>SPD.lo&&car.s<SPD.hi)car.maxZ=Math.max(car.maxZ,kmh);
   if(v0-car.v>6.5*dt&&v0>8&&car.brk>0.9)penalty('hard','급제동',3,8);
-  for(const g of SIGS){
-    if(crossed('S',g.slS)&&car.d>0){const ph=phase(g,tGame).k;if(g.moveS!=='uturn'&&!okMove(g.moveS,ph))penalty('sig'+g.name,g.name+' 신호 위반','실격',99);
-      if(g.moveS==='left'&&tGame-car.tL>4)penalty('turnL','좌회전 시 방향지시등 미사용',5)}
-    if(crossed('N',g.slN)&&car.d<0){const ph=phase(g,tGame).k;if(!okMove(g.moveN,ph))penalty('sigN'+g.name,g.name+' 신호 위반','실격',99);
-      if(g.moveN==='right'){if(tGame-car.tR>4)penalty('turnR','우회전 시 방향지시등 미사용',5);if(car.lane!==3)penalty('laneR',g.name+' 우회전 3차로 위반',7)}}}
-  for(const a of ANN)if(!a.done&&crossed(a.leg,a.s)){a.done=true;say(a.t)}
-  for(const c of CHK)if(!c.done&&crossed(c.leg,c.s)){c.done=true;c.fn()}
-  for(const c of INS)if(!c.done&&crossed(c.leg,c.s))c.done=true;
-  if(car.leg==='N'&&car.s<S0+22&&car.v<0.2&&car.brk>0.1)finish()}
+  for(const g of SIGS)for(const leg of ['S','N']){if(g.only&&g.only!==leg)continue;const sl=leg==='S'?g.slS:g.slN,mv=leg==='S'?g.moveS:g.moveN;
+    if(!crossed(leg,sl)||(leg==='S'?car.d<0:car.d>0)||mv==='uturn')continue;const ph=phase(g,tGame).k;
+    if(!okMove(mv,ph))penalty('sig'+leg+g.name,g.name+' 신호 위반','실격',99);
+    if(mv==='left'&&tGame-car.tL>4)penalty('turnL'+g.name,'좌회전 시 방향지시등 미사용',5);
+    if(mv==='right'&&tGame-car.tR>4)penalty('turnR'+g.name,'우회전 시 방향지시등 미사용',5)}
+  const crossedCP=x=>car.prevCP<x&&car.cp>=x;
+  for(const a of ANN)if(!a.done&&crossedCP(a.cp)){a.done=true;say(a.t)}
+  for(const c of CHK)if(!c.done&&crossedCP(c.cp)){c.done=true;c.fn()}
+  for(const c of INS)if(!c.done&&crossedCP(c.cp))c.done=true;
+  if(car.leg===CD.end.leg&&car.cp>=END_CP-18&&car.v<0.2&&car.brk>0.1)finish()}
 function finish(){finished=true;if(tGame-car.tR>4&&!car.sR)penalty('endR','종료 시 오른쪽 방향지시등 미사용',5);
   const pass=!dq.length&&score>=70;say(pass?'주행을 마쳤습니다. 합격 점수입니다.':'주행을 마쳤습니다. 불합격입니다.',true);setTimeout(()=>showResult(pass?'합격 점수':'불합격'),900)}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -895,14 +963,14 @@ function drawMap(){mc.clearRect(0,0,mm.width,mm.height);mc.lineWidth=4;mc.stroke
 let hudT=0,blinkT=0,blinkOn=false;
 function hud(dt){
   $('spd').textContent=Math.round(car.v*3.6);
-  const inZ=car.s>ZONE[0]-20&&car.s<ZONE[1]+5,lim=$('lim');lim.textContent=inZ?30:50;lim.classList.toggle('zone',inZ);
+  const inZ=inZoneS(car.s)||inZoneS(car.s+(car.leg==='S'?20:-20)),lim=$('lim');lim.textContent=inZ?30:50;lim.classList.toggle('zone',inZ);
   $('wheel').style.transform='rotate('+car.w+'deg)';
   const ln=laneOf();$('lane').firstChild.nodeValue=ln<1?'중앙선 넘음':ln>3?'차로 밖':ln+'차로';$('wdeg').textContent='핸들 '+Math.round(car.w)+'°';
   blinkT+=dt;if(blinkT>0.38){blinkT=0;blinkOn=!blinkOn;if(car.sL||car.sR)tick(blinkOn)}
   $('tl').classList.toggle('on',car.sL&&blinkOn);$('tr').classList.toggle('on',car.sR&&blinkOn);
   hudT+=dt;if(hudT>0.25){hudT=0;
-    const nx=INS.find(c=>!c.done&&(c.leg===car.leg||car.leg==='S'));
-    if(nx){const d=nx.leg==='S'?nx.s-car.s:(car.leg==='S'?(SU-car.s)+(SU-nx.s):car.s-nx.s);$('nt').textContent=nx.t;$('nd').textContent=Math.max(0,Math.round(d))+'m 앞'}
+    const nx=INS.find(c=>!c.done);
+    if(nx){$('nt').textContent=nx.t;$('nd').textContent=Math.max(0,Math.round(nx.cp-car.cp))+'m 앞'}
     else{$('nt').textContent=finished?'주행 종료':'코스 완료';$('nd').textContent=''}
     $('clock').textContent=fmt(tGame)+' · '+(dq.length?'실격 '+dq.length+'건':'실격 없음');
     updRoadview();
@@ -967,13 +1035,17 @@ function updRoadview(){if(!KAKAO||!cfg.rv||!rv)return;const now=performance.now(
   if(rvReady){try{rv.setViewpoint({pan:bearing(),tilt:0,zoom:0})}catch(e){}}}
 
 /* ================= 코스 편집기 (카카오 지도) ================= */
-$('cSrc').textContent=localStorage.getItem('dc-a-course')?'직접 편집한 코스(이 브라우저)':(window.COURSE_A&&window.COURSE_A.route)?'course-a.js 파일':'기본값 (출발점·경로는 대략 위치)';
+{let st=null;try{st=localStorage.getItem(BASE.store)}catch(e){}$('cSrc').textContent=(st?'직접 편집한 코스(이 브라우저)':(window.COURSES&&window.COURSES[BASEID])||(BASEID==='A'&&window.COURSE_A)?'courses.js 파일':'기본값 (안내도에서 옮긴 대략 위치)')+(CD.base?' · '+CD.base+'코스와 같은 길을 반대로 달림':'')}
+$('ctabs').innerHTML=Object.keys(CDEF).map(k=>'<button data-c="'+k+'" class="'+(k===CID?'on':'')+'">'+k+'코스</button>').join('');
+$('ctabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.c===CID)return;try{localStorage.setItem('dc-course-sel',b.dataset.c)}catch(_){}location.hash=b.dataset.c;location.reload()});
+$('ctitle').textContent='주행검정 '+CD.name+' 연습';document.title='도로주행 '+CD.name+' 연습';
+$('clead').textContent=STEPS.map(t=>t.text.split(' · ')[0]).filter((t,i,a)=>a.indexOf(t)===i).join(' → ')+' → 종료';
 let edMap=null,edRvV=null,edPoly=null,edV=[],edKM=[],edLab=[],ed=null,edMode='add';
 const LL=g=>new kakao.maps.LatLng(g[0],g[1]),GG=ll=>[+ll.getLat().toFixed(6),+ll.getLng().toFixed(6)];
 const gdist=(a,b)=>Math.hypot((a[0]-b[0])*MLAT,(a[1]-b[1])*MLNG);
 function dotImg(c,s){const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+s+'" height="'+s+'"><circle cx="'+s/2+'" cy="'+s/2+'" r="'+(s/2-2)+'" fill="'+c+'" stroke="#fff" stroke-width="2.5"/></svg>';
   return new kakao.maps.MarkerImage('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg),new kakao.maps.Size(s,s),{offset:new kakao.maps.Point(s/2,s/2)})}
-function edJson(){$('edJson').value='window.COURSE_A = '+JSON.stringify(ed)+';'}
+function edJson(){$('edJson').value='COURSES.'+BASEID+' = '+JSON.stringify(ed)+';'}
 function showEdRv(ll){new kakao.maps.RoadviewClient().getNearestPanoId(ll,50,id=>{if(id){edRvV.setPanoId(id,ll);$('edMsg').textContent='이 지점 로드뷰 (50m 안 가장 가까운 사진)'}else $('edMsg').textContent='이 근처 50m 안에 로드뷰가 없어요'})}
 function lab(text,g,st){const o=new kakao.maps.CustomOverlay({map:edMap,position:LL(g),content:'<div class="klab'+(st?' st':'')+'">'+esc(text)+'</div>',yAnchor:2.1,zIndex:6});edLab.push(o);return o}
 function edDraw(){edV.forEach(m=>m.setMap(null));edKM.forEach(m=>m.setMap(null));edLab.forEach(o=>o.setMap(null));edV=[];edKM=[];edLab=[];if(edPoly)edPoly.setMap(null);
@@ -982,7 +1054,7 @@ function edDraw(){edV.forEach(m=>m.setMap(null));edKM.forEach(m=>m.setMap(null))
   ed.route.forEach((g,i)=>{const m=new kakao.maps.Marker({map:edMap,position:LL(g),draggable:true,image:dotImg(i===0?'#0b6b3a':'#d7261e',i===0?24:15),zIndex:i===0?5:3});
     kakao.maps.event.addListener(m,'dragend',()=>{ed.route[i]=GG(m.getPosition());edPoly.setPath(ed.route.map(LL));if(i===0)stLab.setPosition(m.getPosition());edJson();showEdRv(m.getPosition())});
     kakao.maps.event.addListener(m,'click',()=>{if(edMode==='del'&&ed.route.length>2&&i>0){ed.route.splice(i,1);edDraw();edJson()}else showEdRv(m.getPosition())});edV.push(m)});
-  for(const k of Object.keys(KEYNAMES)){const m=new kakao.maps.Marker({map:edMap,position:LL(ed.keys[k]),draggable:true,image:dotImg('#0a4ea2',20),zIndex:4});const o=lab(KEYNAMES[k],ed.keys[k]);
+  const KEYNAMES=BASE.names;for(const k of Object.keys(KEYNAMES)){if(!ed.keys[k])continue;const m=new kakao.maps.Marker({map:edMap,position:LL(ed.keys[k]),draggable:true,image:dotImg('#0a4ea2',20),zIndex:4});const o=lab(KEYNAMES[k],ed.keys[k]);
     kakao.maps.event.addListener(m,'dragend',()=>{ed.keys[k]=GG(m.getPosition());o.setPosition(m.getPosition());edJson();showEdRv(m.getPosition())});
     kakao.maps.event.addListener(m,'click',()=>showEdRv(m.getPosition()));edKM.push(m)}}
 function edClick(ll){const p=GG(ll);
@@ -991,22 +1063,23 @@ function edClick(ll){const p=GG(ll);
   else if(edMode==='rv')showEdRv(ll)}
 function openEditor(){if(!KAKAO){toast('카카오 키를 넣고 GitHub 주소에서 열어야 지도 편집을 쓸 수 있어요','info');return}
   ed=JSON.parse(JSON.stringify(COURSE));$('ed').classList.remove('hide');
-  $('eSmall').value=ed.lanes.small;$('eAp').value=ed.lanes.approach;$('eApLen').value=ed.lanes.apLen;$('eMain').value=ed.lanes.main;
+  $('edTitle').textContent='코스 편집 ('+(CD.base?CD.base+'·'+CID:CID)+'코스)';
+  $('edLanes').innerHTML='<p class="note" style="opacity:.9">구간별 편도 차로 수 (S=가는 방향, N=돌아오는 방향)</p>'+ed.lanes.map((l,i)=>'<div class="row"><label>'+esc(l[0]==='start'?'출발':(BASE.names[l[0]]||l[0]))+(l[3]?' '+(l[3]>0?'+':'')+l[3]+'m':'')+' 부터</label>S <input id="lS'+i+'" type="number" min="1" max="3" value="'+l[1]+'" style="width:60px"> N <input id="lN'+i+'" type="number" min="1" max="3" value="'+l[2]+'" style="width:60px"></div>').join('');
   if(!edMap){edMap=new kakao.maps.Map($('edMap'),{center:LL(ed.route[0]),level:4});edMap.addOverlayMapTypeId(kakao.maps.MapTypeId.ROADVIEW);
     kakao.maps.event.addListener(edMap,'click',e=>edClick(e.latLng));edRvV=new kakao.maps.Roadview($('edRv'))}
   setTimeout(()=>{edMap.relayout();const b=new kakao.maps.LatLngBounds();ed.route.forEach(g=>b.extend(LL(g)));edMap.setBounds(b);edDraw();edJson();showEdRv(LL(ed.route[0]))},80)}
 document.querySelectorAll('#edSide .modes button').forEach(b=>b.addEventListener('click',()=>{edMode=b.dataset.m;document.querySelectorAll('#edSide .modes button').forEach(x=>x.classList.toggle('on',x===b))}));
 $('edClose').onclick=()=>$('ed').classList.add('hide');
 $('edSave').onclick=()=>{const n=(id,lo,hi,d)=>Math.max(lo,Math.min(hi,Math.round(+$(id).value)||d));
-  ed.lanes={small:n('eSmall',1,3,1),approach:n('eAp',1,3,2),apLen:n('eApLen',0,300,70),main:n('eMain',1,3,3)};
-  try{localStorage.setItem('dc-a-course',JSON.stringify(ed))}catch(e){}location.reload()};
+  ed.lanes=ed.lanes.map((l,i)=>[l[0],n('lS'+i,1,3,l[1]),n('lN'+i,1,3,l[2]),l[3]||0]);
+  try{localStorage.setItem(BASE.store,JSON.stringify(ed))}catch(e){}location.reload()};
 $('edCopy').onclick=()=>{try{navigator.clipboard.writeText($('edJson').value).then(()=>toast('복사했어요','ok'),()=>{$('edJson').select()})}catch(e){$('edJson').select()}};
 $('bEd').onclick=openEditor;
-$('bCReset').onclick=()=>{try{localStorage.removeItem('dc-a-course')}catch(e){}location.reload()};
+$('bCReset').onclick=()=>{try{localStorage.removeItem(BASE.store)}catch(e){}location.reload()};
 initKakao();
 
 /* ================= 시작 화면 ================= */
-const PREV=[['출발',ORG]].concat(Object.keys(KEYNAMES).map(k=>[KEYNAMES[k],K[k]]));
+const PREV=[['출발',ORG]].concat(Object.keys(BASE.names).filter(k=>K[k]).map(k=>[BASE.names[k],K[k]]));
 $('steps').innerHTML=PREV.map(([n,g])=>{const [la,lo]=g;return '<a href="https://map.kakao.com/link/roadview/'+la.toFixed(6)+','+lo.toFixed(6)+'" target="_blank" rel="noopener"><b>'+n+'</b><span>로드뷰 ↗</span></a>'}).join('');
 function start(){$('ov').classList.add('hide');$('res').classList.add('hide');resetCar();running=true;paused=false;
   try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume&&AC.resume()}catch(e){}
@@ -1017,7 +1090,7 @@ $('bGo').onclick=start;$('bAgain').onclick=start;
 $('bBack').onclick=()=>{$('res').classList.add('hide');running=true;finished=true};
 $('bResume').onclick=togglePause;$('bPause').onclick=togglePause;
 $('bRe').onclick=()=>{paused=false;$('pause').classList.add('hide');start()};
-window.__dbg={R,car,VEH,SIGS,phase,get t(){return tGame},set t(v){tGame=v},step,start,keys,cfg,PEDS,W,at,lcd,pen,teleport(s,lane,leg){leg=leg||'S';const q=at(s),[x,z]=W(s,lcd(leg,lane));car.x=x;car.z=z;car.s=s;car.prevS=s;car.d=lcd(leg,lane);car.i=Math.floor(s/ds);car.lane=lane;car.leg=leg;car.h=leg==='S'?Math.atan2(q.tz,q.tx):Math.atan2(-q.tz,-q.tx);car.v=0;car.startChk=true;for(const v of VEH){if(v.role!=='exam'&&v.mode!=='idle'){v.role==='cross'?spawnCross(v,true):spawnRoute(v,true)}}},sim(n,dt){for(let i=0;i<n;i++)step(dt||1/30)}};
+window.__dbg={R,car,VEH,SIGS,phase,get t(){return tGame},set t(v){tGame=v},step,start,keys,cfg,PEDS,W,at,lcd,pen,teleport(s,lane,leg){leg=leg||'S';const q=at(s),[x,z]=W(s,lcd(leg,lane));car.x=x;car.z=z;car.s=s;car.prevS=s;car.d=lcd(leg,lane);car.i=Math.floor(s/ds);car.lane=lane;car.leg=leg;car.h=leg==='S'?Math.atan2(q.tz,q.tx):Math.atan2(-q.tz,-q.tx);car.v=0;car.startChk=true;for(const v of VEH){if(v.role!=='exam'&&v.mode!=='idle'){v.role==='cross'?spawnCross(v,true):spawnRoute(v,true)}}},sim(n,dt){for(let i=0;i<n;i++)step(dt||1/30)},cp,END_CP,STEPS,INS,CID,cpTo(c){if(L0==='N')return ['N',START_S-c];const t=TURN_S-START_S;return c<=t?['S',START_S+c]:['N',NFROM-(c-t)]},get exam(){return exam}};
 resetCar();requestAnimationFrame(frame);
 }
 </script>
