@@ -246,6 +246,7 @@ body.rv-split #kmapw{aspect-ratio:1}
         <div class="row"><label for="cKb">키보드 핸들 속도(°/초)</label><input id="cKb" type="number" min="90" max="1200" step="30"></div>
         <div class="row"><label for="cCenter">핸들 자동 복원(키보드)</label><input id="cCenter" type="checkbox"></div>
         <div class="row"><label for="cVoice">음성 안내</label><input id="cVoice" type="checkbox"></div>
+        <div class="row"><label for="cExamV">실제 시험처럼 짧은 음성 ("잠시 후 좌회전입니다")</label><input id="cExamV" type="checkbox"></div>
         <div class="row">
           <button class="btn" id="lSteer">핸들 축 지정</button>
           <button class="btn" id="lThr">가속 페달</button>
@@ -325,15 +326,15 @@ const $=id=>document.getElementById(id);
 $('loadMsg').textContent='';
 
 /* ================= 설정 ================= */
-const DEF={fov:100,sigHud:true,rvMode:'off',rv:true,kkey:'',range:900,ratio:16,kbRate:280,center:true,voice:true,traffic:1,exam:true,mir:true,steerAx:0,steerInv:false,thrAx:-1,thrRest:0,thrFull:1,brkAx:-1,brkRest:0,brkFull:1,btnL:-1,btnR:-1};
+const DEF={examV:false,fov:100,sigHud:true,rvMode:'off',rv:true,kkey:'',range:900,ratio:16,kbRate:280,center:true,voice:true,traffic:1,exam:true,mir:true,steerAx:0,steerInv:false,thrAx:-1,thrRest:0,thrFull:1,brkAx:-1,brkRest:0,brkFull:1,btnL:-1,btnR:-1};
 let cfg=Object.assign({},DEF);
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('dc-a-cfg')||'{}'))}catch(e){}
 if(!cfg.v2){cfg.kbRate=280;cfg.ratio=16;cfg.v2=true}
 const save=()=>{try{localStorage.setItem('dc-a-cfg',JSON.stringify(cfg))}catch(e){}};
-function syncUI(){$('cRange').value=cfg.range;$('cRatio').value=cfg.ratio;$('cKb').value=cfg.kbRate;$('cCenter').checked=cfg.center;$('cVoice').checked=cfg.voice;
+function syncUI(){$('cRange').value=cfg.range;$('cRatio').value=cfg.ratio;$('cKb').value=cfg.kbRate;$('cCenter').checked=cfg.center;$('cVoice').checked=cfg.voice;$('cExamV').checked=cfg.examV;
   $('cTraffic').value=cfg.traffic;$('cFov').value=cfg.fov;$('cSigHud').checked=cfg.sigHud;$('cRv').checked=cfg.rv;$('cKey').value=cfg.kkey||window.KAKAO_KEY||'';$('cExam').checked=cfg.exam;$('cMir').checked=cfg.mir;for(const id of ['mRear','mL','mR'])$(id).classList.toggle('hide',!cfg.mir)}
 syncUI();
-for(const [id,k,num] of [['cRange','range',1],['cRatio','ratio',1],['cKb','kbRate',1],['cCenter','center',0],['cVoice','voice',0],['cExam','exam',0],['cMir','mir',0],['cRv','rv',0],['cFov','fov',1],['cSigHud','sigHud',0]]){
+for(const [id,k,num] of [['cRange','range',1],['cRatio','ratio',1],['cKb','kbRate',1],['cCenter','center',0],['cVoice','voice',0],['cExamV','examV',0],['cExam','exam',0],['cMir','mir',0],['cRv','rv',0],['cFov','fov',1],['cSigHud','sigHud',0]]){
   $(id).addEventListener('change',e=>{cfg[k]=num?Math.max(+e.target.min,Math.min(+e.target.max,+e.target.value||DEF[k])):e.target.checked;save();syncUI();try{resize()}catch(_){}})}
 $('cTraffic').addEventListener('change',e=>{cfg.traffic=+e.target.value;save()});
 const hot=window.claude&&window.claude.hot;
@@ -1117,10 +1118,12 @@ if(SPD){const ca=cp(SPD.leg,SPD.a),cb=cp(SPD.leg,SPD.b);
   ins(ca,SPD.name+' · 40km/h 이상 (50 이하)');ann(ca-150,'잠시 후 '+SPD.name+'입니다.');ann(ca,'지시속도 구간 시작. 시속 40킬로까지 가속하세요. 50은 넘지 마세요.');
   chk(cb,()=>{say('지시속도 구간 종료.');if(car.maxZ<40)penalty('spd','지시속도 미달 (최고 '+Math.round(car.maxZ)+'km/h)',5);else toast('지시속도 통과 ('+Math.round(car.maxZ)+'km/h)','ok')})}
 for(const [leg,key,off,text,lane,voices] of CD.steps){if(key!=='start'&&!K[key])continue;const s=stepS(leg,key,off),c=cp(leg,s);
-  ins(c,text);const io=INS[INS.length-1],ao=[];for(const [d,t] of voices){ann(c-d,t);ao.push(ANN[ANN.length-1])}
+  ins(c,text);const io=INS[INS.length-1],ao=[];for(const [d,t] of voices){ann(c-d,t);ANN[ANN.length-1].ex=null;ao.push(ANN[ANN.length-1])}
+  {const kind=/유턴/.test(text)?'유턴':/좌회전/.test(text)?'좌회전':/우회전/.test(text)?'우회전':/차로변경|→|진입/.test(text)?'진로변경':null;
+    if(kind){ANN.push({cp:c-(kind==='진로변경'?60:100),t:null,ex:'잠시 후 '+kind+'입니다.',done:false});if(kind!=='진로변경')ANN.push({cp:c+45,t:null,ex:'다음 안내 시까지 직진입니다.',done:false})}}
   STEPS.push({leg,cp:c,lane,text,s,io,ao,off});
   if(lane)chk(c,()=>laneMust(lane,text.split(' · ')[0]))}
-ins(END_CP-10,CD.end.text+' · 정차 후 기어 P');ann(END_CP-120,'잠시 후 종료 지점입니다. 오른쪽 방향지시등을 켜고 우측에 정차하세요.');
+ins(END_CP-10,CD.end.text+' · 정차 후 기어 P');ann(END_CP-120,'잠시 후 종료 지점입니다. 오른쪽 방향지시등을 켜고 우측에 정차하세요.');ANN[ANN.length-1].ex='잠시 후 종료 지점입니다. 우측에 정차하세요.';
 INS.sort((a,b)=>a.cp-b.cp);STEPS.sort((a,b)=>a.cp-b.cp);
 
 /* 채점 */
@@ -1253,7 +1256,7 @@ function step(dt){
   for(const g of SIGS){if(g.noBuild)continue;const mv=pmv(g);
     if(mv==='right'){const sl=car.leg==='S'?g.slS:g.slN,dl=car.leg==='S'?sl-car.s:car.s-sl;
       if(dl>-1.5&&dl<9&&Math.abs(car.v)<0.3)car.rStop=g;
-      if(dl>40&&dl<48&&car.fired['rv'+g.name]==null){const ph=phase(g,tGame).k,red=!(ph==='G'||ph==='Y'||ph==='GL'||ph==='YS');car.fired['rv'+g.name]=1;
+      if(dl>40&&dl<48&&car.fired['rv'+g.name]==null&&!cfg.examV){const ph=phase(g,tGame).k,red=!(ph==='G'||ph==='Y'||ph==='GL'||ph==='YS');car.fired['rv'+g.name]=1;
         say(red?'앞 신호가 빨간불입니다. 우회전은 정지선 앞에서 완전히 멈춘 뒤, 보행자가 없으면 서행하며 하세요.':'초록불 우회전입니다. 우회전한 뒤 횡단보도에 사람이 있거나 건너려 하면 다 건널 때까지 멈추세요.')}
       if(crossed(car.leg,sl)){const ph=phase(g,tGame).k,red=!(ph==='G'||ph==='Y'||ph==='GL'||ph==='YS');
         if(red&&car.rStop!==g)penalty('rRed'+g.name,g.name+' 적색 신호 우회전: 정지선 앞 일시정지 안 함',10,30);
@@ -1264,13 +1267,13 @@ function step(dt){
       if(crossed(car.leg,x)&&pedOnCW(g,cs))penalty('ped'+g.name+cs,g.name+' 횡단보도 보행자 보호의무 위반 (보행자가 건너는/건너려는 중 통과)','실격',20);
       const ahead=car.leg==='S'?x-car.s:car.s-x;if(ahead>4&&ahead<22&&Math.abs(car.v)>2&&pedOnCW(g,cs)&&!car.fired['pw'+g.name+cs+Math.floor(tGame/20)]){car.fired['pw'+g.name+cs+Math.floor(tGame/20)]=1;say('횡단보도에 보행자가 있습니다. 정지하세요.',true);toast('보행자 있음 · 정지','info')}}}
   const crossedCP=x=>car.prevCP<x&&car.cp>=x;
-  for(const a of ANN)if(!a.done&&crossedCP(a.cp)){a.done=true;say(a.t)}
+  for(const a of ANN)if(!a.done&&crossedCP(a.cp)){a.done=true;const t=cfg.examV?(a.ex===undefined?a.t:a.ex):a.t;if(t)say(t)}
   for(const c of CHK)if(!c.done&&crossedCP(c.cp)){c.done=true;c.fn()}
   for(const c of INS)if(!c.done&&crossedCP(c.cp))c.done=true;
   if(car.leg===CD.end.leg&&car.cp>=END_CP-18&&Math.abs(car.v)<0.2&&car.gear==='P')finish();
   else if(car.leg===CD.end.leg&&car.cp>=END_CP-18&&Math.abs(car.v)<0.2&&!car.fired.endP){car.fired.endP=1;say('정차했으면 기어를 P에 넣어 주행을 마치세요.');toast('정차 후 기어 P (1키) → 종료','info')}}
 function finish(){finished=true;if(tGame-car.tR>25&&tGame-car.tH>25&&!car.sR&&!car.hz)penalty('endR','종료 정차 시 오른쪽 방향지시등 미사용',5);
-  const pass=!dq.length&&score>=70;say(pass?'주행을 마쳤습니다. 합격 점수입니다.':'주행을 마쳤습니다. 불합격입니다.',true);setTimeout(()=>showResult(pass?'합격 점수':'불합격'),900)}
+  const pass=!dq.length&&score>=70;say((cfg.examV?'시험이 종료되었습니다. ':'주행을 마쳤습니다. ')+(pass?'합격 점수입니다.':'불합격입니다.'),true);setTimeout(()=>showResult(pass?'합격 점수':'불합격'),900)}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=t=>String(Math.floor(t/60)).padStart(2,'0')+':'+String(Math.floor(t%60)).padStart(2,'0');
 function showResult(title){$('resT').textContent='주행 종료 · '+title;$('resBig').textContent=(dq.length?'실격 · ':'')+Math.max(0,score)+'점';
@@ -1514,7 +1517,7 @@ $('steps').innerHTML=PREV.map(([n,g])=>{const [la,lo]=g;return '<a href="https:/
 function start(){$('ov').classList.add('hide');$('res').classList.add('hide');$('dqm').classList.add('hide');$('pause').classList.add('hide');resetCar();running=true;paused=false;
   try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume&&AC.resume()}catch(e){}
   try{speechSynthesis.cancel()}catch(e){}
-  say(CD.name+' 주행을 시작합니다. 브레이크를 밟고 기어를 D로 바꾼 뒤, 왼쪽 방향지시등을 켜고 출발하세요.',true);checkRot();toast('↓ 브레이크 누른 채 4키(D) → Q 깜빡이 → 출발','info');layoutMirrors()}
+  say(cfg.examV?'시험을 시작합니다.':CD.name+' 주행을 시작합니다. 브레이크를 밟고 기어를 D로 바꾼 뒤, 왼쪽 방향지시등을 켜고 출발하세요.',true);checkRot();toast('↓ 브레이크 누른 채 4키(D) → Q 깜빡이 → 출발','info');layoutMirrors()}
 const portraitTouch=()=>matchMedia('(orientation:portrait) and (pointer:coarse)').matches;
 function checkRot(){$('rot').classList.toggle('hide',!(running&&portraitTouch()&&!window.__rotOk))}
 addEventListener('resize',checkRot);$('bRot').onclick=()=>{window.__rotOk=true;checkRot()};
