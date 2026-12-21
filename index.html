@@ -179,6 +179,7 @@ body.rv-split #kmapw{aspect-ratio:1}
 .card h2{font-size:18px;margin:0 0 6px}
 .card p{margin:0}
 .lead{font-size:17px;max-width:70ch}
+.osmst{font-size:13px;opacity:.75;margin:-6px 0 10px}
 .ctabs{display:flex;gap:8px;flex-wrap:wrap}
 .ctabs button{min-width:70px;min-height:44px;border-radius:10px;border:2px solid #fff;background:transparent;color:#fff;font-weight:900;font-size:17px}
 .ctabs button.on{background:var(--yel);color:#111;border-color:var(--yel)}
@@ -209,6 +210,7 @@ body.rv-split #kmapw{aspect-ratio:1}
     <div id="ctabs" class="ctabs"></div>
     <h1 id="ctitle">주행검정 코스 연습</h1>
     <p class="lead" id="clead"></p>
+    <p class="osmst" id="osmSt">실제 지도 데이터 준비 중…</p>
     <div class="cols">
       <div class="pan">
         <h2>조작</h2>
@@ -334,15 +336,25 @@ if(hot){try{hot.snapshot&&hot.snapshot(()=>({cfg}));hot.ready&&hot.ready(d=>{if(
 
 /* ================= 코스 정의 (A·B·C·D) ================= */
 const MLAT=111320,MLNG=111320*Math.cos(37.42*Math.PI/180);
-const START_GUESS=[37.431900,127.261000];
-// 안내도 → 실제 좌표 대략 변환값 (지도 편집에서 바로잡기)
-const DEF_GEO={"A": {"route": [[37.427421, 127.258816], [37.426276, 127.259412], [37.423756, 127.259278], [37.421009, 127.259118], [37.417851, 127.258913], [37.416398, 127.259302], [37.414107, 127.259192], [37.409885, 127.258753]], "keys": {"zone": [37.432, 127.260394], "mil": [37.427421, 127.258816], "edu": [37.423522, 127.259339], "eduPass": [37.425319, 127.259943], "aip": [37.417695, 127.258838], "pab": [37.412853, 127.259053], "u": [37.410113, 127.258779]}}, "B": {"route": [[37.426656, 127.258365], [37.423452, 127.257243], [37.420596, 127.256926], [37.419256, 127.256955], [37.418967, 127.259223], [37.417844, 127.259749], [37.416149, 127.260235], [37.412324, 127.260214], [37.40945, 127.260318], [37.406105, 127.260269], [37.403031, 127.259456], [37.400976, 127.257208], [37.398232, 127.25431], [37.394361, 127.24983], [37.393671, 127.249181]], "keys": {"zone": [37.430939, 127.261067], "milAp": [37.427448, 127.258841], "mil": [37.426656, 127.258365], "school": [37.424877, 127.257461], "kro": [37.419161, 127.256949], "c137": [37.418961, 127.259344], "noru": [37.416626, 127.260267], "emart": [37.409932, 127.26023], "yeok": [37.406441, 127.260232], "ic": [37.403967, 127.259942], "station": [37.398778, 127.25495], "u": [37.394498, 127.24996], "end": [37.395734, 127.251249], "ssang": [37.414237, 127.260224], "spdC": [37.396641, 127.252395]}}, "D": {"route": [[37.427421, 127.258816], [37.426276, 127.259412], [37.423756, 127.259278], [37.421009, 127.259118], [37.418972, 127.258661], [37.417355, 127.258771], [37.415728, 127.259025], [37.412857, 127.258996], [37.413027, 127.256555], [37.414339, 127.25424], [37.415151, 127.254127], [37.4171, 127.255848], [37.419082, 127.257081], [37.419063, 127.258671]], "keys": {"zone": [37.432, 127.260394], "mil": [37.427421, 127.258816], "edu": [37.423522, 127.259339], "eduPass": [37.425319, 127.259943], "kro": [37.419018, 127.258666], "inavi": [37.416427, 127.2589], "songjeong": [37.412857, 127.258996], "bogeon": [37.414919, 127.254159], "bogeonAp": [37.415781, 127.254978], "pari": [37.419082, 127.257081], "x": [37.419063, 127.258671]}}};
+const START_GUESS=[37.431740,127.261315];
+// 실제 도로 중심선 (OpenStreetMap 도로 데이터에서 추출, 2026-12) — 위도·경도 소수점 아래 자리만 적음
+const RT=str=>str.split(' ').map(t=>{const [a,b]=t.split(',');return [37+ +a/1e6,127+ +b/1e6]});
+const ROUTE_A=RT('431740,261315 431564,261198 431164,260835 430951,260587 430525,260160 430010,259601 429725,259313 429453,259065 429209,258869 428886,258653 427638,257923 426186,257126 426080,257293 425824,257547 425664,257664 425519,257749 425265,257839 423349,258122 423070,258234 421908,258416 420845,258570 419288,258736 418915,258812 418707,258836 418389,258917 418134,258999 417622,259249 417059,259577 416721,259742 416433,259850 416176,259912 415636,260013 414626,260161 413481,260288 411213,260488 410176,260614');
+const ROUTE_B=RT('431740,261315 431564,261198 431164,260835 430951,260587 430525,260160 430010,259601 429725,259313 429453,259065 429209,258869 428886,258653 427638,257923 426826,257487 426059,257056 425499,256774 425141,256667 424919,256628 422753,256381 420084,256145 419922,256144 419704,256170 419174,256311 419199,256964 419288,258736 418915,258812 418707,258836 418389,258917 418134,258999 417622,259249 417059,259577 416721,259742 416433,259850 415636,260013 414626,260161 413481,260288 411213,260488 409617,260687 407657,260897 407044,260993 406696,261075 406493,261050 406339,261059 405420,261190 405144,261201 404607,261113 404332,261027 404170,260958 404004,260863 403919,260796 403728,260639 403041,260015 402622,259585 402131,259023 401738,258524 401195,257782 400027,256100 399384,255264 398078,253688 397894,253577 395840,251164 395020,250230 394019,249137');
+const ROUTE_D=RT('431740,261315 431564,261198 431164,260835 430951,260587 430525,260160 430010,259601 429725,259313 429453,259065 429209,258869 428886,258653 427638,257923 426186,257126 426080,257293 425824,257547 425664,257664 425519,257749 425265,257839 423349,258122 423070,258234 421908,258416 420845,258570 419288,258736 418915,258812 418707,258836 418389,258917 418134,258999 417622,259249 417059,259577 416721,259742 416433,259850 415636,260013 414626,260161 413481,260288 413595,259934 413709,258877 413738,258447 413766,257699 413758,256530 413774,255905 413827,255362 413922,254877 414171,253877 414545,252494 414885,251310 414966,251202 415169,251005 415369,250883 415797,250664 415869,250595 416212,251144 416232,251225 417230,252817 418518,254736 418924,255394 418993,255446 419149,255505 419199,256964 419288,258736');
+// 지점 좌표 (카카오맵 장소 좌표 기준)
+const KP={zone:[37.43032,127.26073],mil:[37.42619,127.25713],milAp:[37.42720,127.25775],edu:[37.42256,127.25831],eduPass:[37.42380,127.25815],
+  c137:[37.419288,127.258736],aip:[37.41760,127.25920],inavi:[37.41602,127.25963],ssang:[37.41422,127.26054],sj:[37.413481,127.260288],
+  u_a:[37.41035,127.26058],school:[37.42287,127.25640],kro:[37.419174,127.256311],noru:[37.41760,127.25920],emart:[37.40996,127.26070],
+  yeok:[37.406696,127.261075],ic:[37.40550,127.26118],station:[37.39880,127.25455],spdC:[37.39660,127.25220],u_b:[37.39415,127.24925],end_b:[37.39530,127.25060],
+  bogeon:[37.415869,127.250595],bogeonAp:[37.41630,127.25150],pari:[37.419174,127.256311]};
+const pk=(...ks)=>{const o={};for(const k of ks){const [n,src]=k.split('=');o[n]=KP[src||n]}return o};
 const V=(n,t)=>[n,t];
 const CDEF={
- A:{name:'A코스',store:'dc-a-course',route:[START_GUESS].concat(DEF_GEO.A.route),keys:DEF_GEO.A.keys,
-  names:{zone:'세화유치원 보호구역',mil:'밀목교차로',edu:'교육청 교차로',eduPass:'교육청 지나 3차로',aip:'현대아이파크입구',pab:'파발교하단사거리',u:'이마트입구 유턴'},
+ A:{name:'A코스',store:'dc-a-course2',route:ROUTE_A,keys:pk('zone','mil','edu','eduPass','c137','aip','sj','u=u_a'),
+  names:{zone:'세화유치원 보호구역',mil:'밀목교차로',edu:'교육청 교차로',eduPass:'교육청 지나 3차로',c137:'카페137st 교차로(송정로)',aip:'현대아이파크입구',sj:'송정교 교차로',u:'이마트입구 유턴'},
   lanes:[['start',1,1,0],['mil',2,1,-70],['mil',3,3,2]],
-  sigs:[['mil','밀목교차로','left','right'],['edu','하남·광주교육청 교차로','straight','straight'],['aip','현대아이파크입구','straight','straight'],['pab','파발교하단사거리','straight','straight'],['u','이마트입구','uturn','straight']],
+  sigs:[['mil','밀목교차로','left','right'],['edu','하남·광주교육청 교차로','straight','straight'],['c137','카페137st 교차로','straight','straight'],['aip','현대아이파크입구','straight','straight'],['sj','송정교 교차로','straight','straight'],['u','이마트입구','uturn','straight']],
   zones:['zone'],spd:{key:'edu',leg:'S',off:20,len:240,name:'교육청 지시속도 구간'},legs:['S','N'],turn:{type:'uturn',key:'u'},start:{leg:'S',key:'start',off:6},end:{leg:'N',key:'start',text:'종료 · 학원 앞 오른쪽 방향지시등 켜고 정차'},
   steps:[
    ['S','mil','sl','밀목교차로 · 2차로에서 좌회전 (좌회전 신호)',2,[V(300,'300미터 앞 밀목교차로, 2차로에서 좌회전입니다. 미리 2차로로 진입하세요.'),V(100,'100미터 앞 밀목교차로. 2차로 유지, 좌회전 신호에 진행하세요.')]],
@@ -354,10 +366,10 @@ const CDEF={
    ['N','mil','sl','밀목교차로 · 3차로에서 우회전 (학원 방향)',3,[V(160,'잠시 후 밀목교차로에서 우회전합니다. 3차로 유지, 오른쪽 방향지시등.')]],
    ['N','mil',50,'행복식자재마트 · 좌합류도로, 합류 차량 주의',0,[V(30,'행복식자재마트 앞 좌측 합류도로입니다. 합류 차량에 주의하며 진행하세요.')]]],
   lm:[['start',12,-1,'하남21세기 자동차운전학원','#0a4ea2',4,26],['zone',0,1,'세화유치원','#f39c12',3,20],['mil',40,-1,'행복식자재마트','#c8102e',2,30],['edu',38,-1,'광주하남교육지원청','#1d3557',4,34],['aip',-40,1,'현대아이파크','#0b6b3a',3,22],['u',48,-1,'이마트','#f2c200',5,48,'#3b3b3b'],['u',-42,1,'삼성프라자','#1428a0',3,22]]},
- B:{name:'B코스',store:'dc-b-course',route:[START_GUESS].concat(DEF_GEO.B.route),keys:DEF_GEO.B.keys,
-  names:{zone:'세화유치원 보호구역',mil:'밀목사거리',school:'송정초교',kro:'크로바쇼핑',c137:'카페137st',noru:'노루페인트 대리점',ssang:'쌍용자동차 대리점(C)',emart:'광주이마트',yeok:'역동사거리',ic:'3번국도 IC(B 지시속도)',spdC:'경기광주역 지시속도(C)',station:'경기광주역',u:'장지사거리 유턴',end:'장지사거리 버스정류장(B 종료)'},
+ B:{name:'B코스',store:'dc-b-course2',route:ROUTE_B,keys:pk('zone','milAp','mil','school','kro','c137','noru','ssang','emart','yeok','ic','station','spdC','u=u_b','end=end_b'),
+  names:{zone:'세화유치원 보호구역',mil:'밀목사거리',school:'송정초교',kro:'크로바쇼핑',c137:'카페137st',noru:'노루페인트 대리점 부근',ssang:'쌍용자동차 대리점(C)',emart:'광주이마트',yeok:'역동사거리',ic:'3번국도 IC(B 지시속도)',spdC:'경기광주역 지시속도(C)',station:'경기광주역',u:'장지사거리 유턴',end:'장지사거리 버스정류장(B 종료)'},
   lanes:[['start',1,1,0],['mil',2,1,-70],['mil',2,2,2],['kro',3,3,2]],
-  sigs:[['mil','밀목사거리','straight','straight'],['kro','크로바쇼핑','left','right'],['c137','카페137st','right','left'],['yeok','역동사거리','straight','straight'],['u','장지사거리','uturn','straight']],
+  sigs:[['mil','밀목사거리','straight','straight'],['kro','크로바쇼핑','left','right'],['c137','카페137st','right','left'],['emart','이마트입구','straight','straight'],['yeok','역동사거리','straight','straight'],['u','장지사거리','uturn','straight']],
   zones:['zone'],spd:{key:'ic',leg:'S',off:0,len:300,name:'3번국도 IC 지시속도 구간'},legs:['S','N'],turn:{type:'uturn',key:'u'},start:{leg:'S',key:'start',off:6},end:{leg:'N',key:'end',text:'종료 · 장지사거리 버스정류장 10m 앞 정차',bus:true},
   steps:[
    ['S','mil','sl','밀목사거리 · 2차로 직진',2,[V(300,'300미터 앞 밀목사거리, 2차로로 직진합니다. 미리 2차로로 진입하세요.'),V(100,'100미터 앞 밀목사거리, 2차로 직진.')]],
@@ -381,19 +393,19 @@ const CDEF={
    ['N','kro','sl','크로바쇼핑 · 우회전','R',[V(120,'잠시 후 크로바쇼핑에서 우회전합니다. 오른쪽 방향지시등.')]],
    ['N','school',0,'송정초교 앞 · 보행자 주의',0,[V(80,'송정초등학교 앞입니다. 보행자에 주의하세요.')]],
    ['N','mil','sl','밀목사거리 · 직진',0,[V(200,'200미터 앞 밀목사거리 직진입니다.')]]]},
- D:{name:'D코스',store:'dc-d-course',route:[START_GUESS].concat(DEF_GEO.D.route),keys:DEF_GEO.D.keys,extEnd:10,
-  names:{zone:'세화유치원 보호구역',mil:'밀목교차로',edu:'교육청 교차로',eduPass:'교육청 지나 3차로',kro:'크로바쇼핑(큰길 교차로)',inavi:'아이나비 대리점',songjeong:'송정교 남단',bogeon:'보건소 교차로',bogeonAp:'보건소 앞',pari:'파리바게뜨 교차로',x:'카페137st (한 바퀴 끝, 경로 끝점)'},
-  lanes:[['start',1,1,0],['mil',2,1,-70],['mil',3,3,2],['songjeong',3,2,2]],
-  sigs:[['mil','밀목교차로','left','right'],['edu','하남·광주교육청 교차로','straight','straight'],['kro','크로바쇼핑','straight','straight'],['songjeong','송정교 남단','right','left'],['bogeon','보건소 교차로','right','left'],['pari','파리바게뜨 교차로','right','left'],['x','카페137st','left','straight',{only:'S',noBuild:true,sync:'kro'}]],
+ D:{name:'D코스',store:'dc-d-course2',route:ROUTE_D,keys:pk('zone','mil','edu','eduPass','kro=c137','inavi','songjeong=sj','bogeon','bogeonAp','pari','x=c137'),extEnd:10,
+  names:{zone:'세화유치원 보호구역',mil:'밀목교차로',edu:'교육청 교차로',eduPass:'교육청 지나 3차로',kro:'카페137st 교차로(송정로 입구)',inavi:'아이나비 대리점',songjeong:'송정교 남단',bogeon:'보건소 교차로',bogeonAp:'보건소 앞',pari:'파리바게뜨 교차로',x:'카페137st (송정로 끝, 좌회전)'},
+  lanes:[['start',1,1,0],['mil',2,1,-70],['mil',3,3,2],['songjeong',2,2,2],['bogeon',3,2,2]],
+  sigs:[['mil','밀목교차로','left','right'],['edu','하남·광주교육청 교차로','straight','straight'],['kro','크로바쇼핑','straight','straight'],['songjeong','송정교 남단','right','left'],['bogeon','보건소 교차로','right','left'],['pari','파리바게뜨 교차로','straight','straight'],['x','카페137st','left','straight',{only:'S',noBuild:true,sync:'kro'}]],
   zones:['zone'],spd:{key:'edu',leg:'S',off:20,len:240,name:'교육청 지시속도 구간'},legs:['S','N'],turn:{type:'jump',key:'x',to:'kro'},start:{leg:'S',key:'start',off:6},end:{leg:'N',key:'start',text:'종료 · 학원 앞 오른쪽 방향지시등 켜고 정차'},
   steps:[
    ['S','mil','sl','밀목교차로 · 2차로에서 좌회전 (좌회전 신호)',2,[V(300,'300미터 앞 밀목교차로, 2차로에서 좌회전입니다. 미리 2차로로 진입하세요.'),V(100,'100미터 앞 밀목교차로. 2차로 유지, 좌회전 신호에 진행하세요.')]],
-   ['S','kro','sl','크로바쇼핑 · 2차로 → 1차로 차로변경',1,[V(220,'200미터 앞 크로바쇼핑, 2차로에서 1차로로 차로변경하세요.')]],
+   ['S','kro','sl','카페137st 교차로 · 2차로 → 1차로 차로변경',1,[V(220,'200미터 앞 카페137st 교차로, 2차로에서 1차로로 차로변경하세요.')]],
    ['S','inavi',30,'아이나비 대리점 · 2차로 → 3차로 차로변경',3,[V(150,'아이나비 대리점 부근에서 3차로로 차로변경하세요. 오른쪽 방향지시등.')]],
    ['S','songjeong','sl','송정교 남단 · 2차로 우회전',[2,3],[V(200,'200미터 앞 송정교 남단에서 2차로 우회전입니다.')]],
    ['S','bogeon','sl','보건소 교차로 · 2차로 우회전',[2,3],[V(200,'200미터 앞 보건소 교차로 2차로 우회전입니다.')]],
    ['S','bogeonAp',20,'보건소 앞 · 1차로 진입',1,[V(120,'보건소 앞에서 1차로로 진입하세요.')]],
-   ['S','pari','sl','파리바게뜨 교차로 · 3차로 진입 후 우회전',3,[V(200,'200미터 앞 파리바게뜨 교차로, 3차로로 진입하세요.')]],
+   ['S','pari','sl','파리바게뜨 교차로 · 3차로 진입, 직진',3,[V(200,'200미터 앞 파리바게뜨 교차로, 3차로로 진입해 직진하세요.')]],
    ['S','x','sl','카페137st · 좌회전 (좌회전 신호)',0,[V(120,'잠시 후 카페137st에서 좌회전합니다. 왼쪽 방향지시등, 좌회전 후 2차로로 진입하세요.')]],
    ['N','kro',40,'좌회전 후 2차로 진입',2,[]],
    ['N','edu','sl','하남·광주교육청 교차로 · 직진',0,[V(200,'200미터 앞 교육청 교차로, 직진입니다.')]],
@@ -406,7 +418,7 @@ let CID=(location.hash||'').replace('#','').toUpperCase();
 if(!CDEF[CID]){try{CID=localStorage.getItem('dc-course-sel')||'A'}catch(e){CID='A'}}if(!CDEF[CID])CID='A';
 const CD=CDEF[CID],BASE=CD.base?CDEF[CD.base]:CD,BASEID=CD.base||CID;
 function loadCourse(){let c=null;try{c=JSON.parse(localStorage.getItem(BASE.store)||'null')}catch(e){}
-  if(!c){const W_=window.COURSES&&window.COURSES[BASEID];if(W_&&W_.route)c=W_;else if(BASEID==='A'&&window.COURSE_A&&window.COURSE_A.route)c=window.COURSE_A}
+  if(!c){const W_=window.COURSES&&window.COURSES[BASEID];if(W_&&W_.route&&W_.v===2)c=W_}
   const out={route:BASE.route,keys:Object.assign({},BASE.keys),lanes:BASE.lanes};
   if(c&&c.route&&c.route.length>=2){out.route=c.route;Object.assign(out.keys,c.keys||{});
     if(Array.isArray(c.lanes))out.lanes=c.lanes;
@@ -524,7 +536,7 @@ const boxes=SIGS.map(g=>[g.s-13,g.s+13]);
 const road=[],walk=[],curb=[],yel=[],wht=[],red=[];
 const fS=k=>s=>eS(s)+k,fN=k=>s=>-(eN(s)+k);
 band(road,0,LEN,fN(1.5),fS(1.5),0.02);
-for(const [a,b] of cut(0,LEN,boxes)){band(walk,a,b,fS(1.7),fS(4.9),0.16);band(walk,a,b,fN(4.9),fN(1.7),0.16);band(curb,a,b,fS(1.5),fS(1.7),0.17);band(curb,a,b,fN(1.7),fN(1.5),0.17)}
+/* 보도·연석은 실제 지도(옆길 위치)를 받은 뒤 buildSide()에서 만든다 */
 for(const [a,b] of cut(0,LEN,boxes.concat([UZ]))){band(yel,a,b,0.1,0.24,0.04);band(yel,a,b,-0.24,-0.1,0.04)}
 for(const [a,b] of cut(0,LEN,boxes)){band(wht,a,b,fS(-0.15),fS(0),0.04);band(wht,a,b,fN(0),fN(-0.15),0.04)}
 const solidS=SIGS.filter(g=>g.only!=='N').map(g=>[g.slS-30,g.slS]),solidN=SIGS.filter(g=>g.only!=='S').map(g=>[g.slN,g.slN+30]);
@@ -538,19 +550,18 @@ for(const g of SIGS){const es=eS(g.slS),en=eN(g.slN);
   for(let d=-e2+0.3;d<e1-0.3;d+=1.1){band(wht,g.s-12.2,g.s-8.6,d,d+0.55,0.045);band(wht,g.s+8.6,g.s+12.2,d,d+0.55,0.045)}}
 for(const Z of ZONES){band(red,Z[0],Z[1],0.3,fS(0),0.03);band(red,Z[0],Z[1],fN(0),-0.3,0.03)}
 for(let s=UZ[0];s<UZ[1];s+=3)band(wht,s,s+1.5,-0.1,0.1,0.045);
-meshOf(road,0x55585d);meshOf(walk,0xb9b3a6,1);meshOf(curb,0xd9d6cf);meshOf(yel,0xf2b705);meshOf(wht,0xf1f1ee);meshOf(red,0xa64a3e);
+meshOf(road,0x55585d);meshOf(yel,0xf2b705);meshOf(wht,0xf1f1ee);meshOf(red,0xa64a3e);
 
-/* 교차 도로 */
+/* 교차 도로 (실제 지도를 받으면 그 방향에 맞춤) */
 const crossMat=bas(0x55585d),cwMat=bas(0xf1f1ee),cyMat=bas(0xf2b705);
-for(const g of SIGS){const q=at(g.s);g.C={x:q.x,z:q.z};g.Nv={x:q.nx,z:q.nz};g.Tv={x:q.tx,z:q.tz};if(g.noBuild)continue;
-  const ry=Math.atan2(-q.nz,q.nx);
-  const add=(w,h,mat,y,ox,oz)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat);m.rotation.order='YXZ';m.rotation.y=ry;m.rotation.x=-Math.PI/2;m.position.set(q.x+(ox||0),y,q.z+(oz||0));scene.add(m)};
-  add(320,20,crossMat,0.012);
-  for(const sd of [1,-1]){const o=sd*90;add(140,0.3,cyMat,0.035,q.nx*o,q.nz*o)}
-  // 교차로 쪽 정지선
+for(const g of SIGS){const q=at(g.s);g.C={x:q.x,z:q.z};g.Nv={x:q.nx,z:q.nz};g.Tv={x:q.tx,z:q.tz};g.xw=null}
+function drawCross(g,real){if(g.noBuild)return;const q=at(g.s);
+  const add=(w,h,mat,y,ox,oz,ry)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat);m.rotation.order='YXZ';m.rotation.y=ry;m.rotation.x=-Math.PI/2;m.position.set(q.x+(ox||0),y,q.z+(oz||0));scene.add(m)};
+  const ryN=Math.atan2(-g.Nv.z,g.Nv.x),ryT=Math.atan2(-q.nz,q.nx);
+  if(real){const em=Math.max(eS(g.s-10),eS(g.s+10),eN(g.s-10),eN(g.s+10));add(2*em+8,26,crossMat,0.013,0,0,ryT)}
+  else{add(320,20,crossMat,0.012,0,0,ryN);for(const sd of [1,-1]){const o=sd*90;add(140,0.3,cyMat,0.035,g.Nv.x*o,g.Nv.z*o,ryN)}}
   for(const sd of [1,-1]){const ox=q.nx*sd*14,oz=q.nz*sd*14,ttx=q.tx*sd*5,ttz=q.tz*sd*5;
-    const m=new THREE.Mesh(new THREE.PlaneGeometry(0.5,9.6),cwMat);m.rotation.order='YXZ';m.rotation.y=ry;m.rotation.x=-Math.PI/2;m.position.set(q.x+ox-ttx,0.04,q.z+oz-ttz);scene.add(m)}
-}
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(0.5,9.6),cwMat);m.rotation.order='YXZ';m.rotation.y=ryT;m.rotation.x=-Math.PI/2;m.position.set(q.x+ox-ttx,0.04,q.z+oz-ttz);if(!real)scene.add(m)}}
 
 /* 노면 글자·화살표 */
 function flat(texr,w,h,s,d,leg){const q=at(s),[x,z]=W(s,d),f=leg==='S'?{x:q.tx,z:q.tz}:{x:-q.tx,z:-q.tz};
@@ -617,13 +628,8 @@ const RB=[],SLM=[];
 /* 랜드마크 */
 const LM=(BASE.lm||[]).concat(CD.lm&&CD.base?CD.lm:[]).filter(l=>K[l[0]]||l[0]==='start').map(([k,off,side,text,col,fl,w,fg])=>({s:ks(k)+off,side,text,col,fl,w,fg}));
 const lmS=[];
-for(const L of LM){const s=L.s;if(s<5||s>LEN-5)continue;lmS.push([s-L.w/2-4,s+L.w/2+4,L.side]);
-  building(s,L.side,L.w,16,L.fl,{rec:SLM,force:true,sign:L.text,signCol:L.col,signFg:L.fg,signW:L.w*0.85,signH:2.1,signY:L.fl*3.3-1.6,shop:false,wi:6})}
 /* 상가 건물 줄 */
 const avoid=(s,side)=>SIGS.some(g=>Math.abs(s-g.s)<24)||lmS.some(([a,b,sd])=>sd===side&&s>a&&s<b)||BUS.some(b=>Math.abs(b.s-s)<9&&(b.leg==='S'?1:-1)===side);
-for(const side of [1,-1]){let s=6;while(s<LEN-6){const w=9+rnd()*12;const c=s+w/2;
-  if(!avoid(c,side)&&rnd()>0.06){const r=rnd();building(c,side,w,10+rnd()*8,r<0.15?2:r<0.55?3:r<0.85?4:r<0.95?5:7,{rec:RB})}
-  s+=w+0.6+rnd()*2}}
 /* 아파트 */
 const aptCache={};
 function aptMat(fl,n){const k=fl+'-'+n;if(aptCache[k])return aptCache[k];
@@ -631,9 +637,6 @@ function aptMat(fl,n){const k=fl+'-'+n;if(aptCache[k])return aptCache[k];
     for(let f=1;f<fl;f++){const y=f*FH;g.fillStyle='#c9ced3';g.fillRect(0,y,w,FH*0.55);g.fillStyle='#8fa0ad';for(let x=6;x<w;x+=32)g.fillRect(x,y+2,24,FH*0.45);g.fillStyle='#d8d6d0';g.fillRect(0,y+FH*0.55,w,2)}
     g.fillStyle='#e9e7e1';g.fillRect(0,0,w,FH*1.4);g.fillStyle='#3d6a9e';g.font='900 '+Math.floor(FH*1.1)+'px '+KF;g.textAlign='center';g.textBaseline='middle';g.fillText(n+'동',w/2,FH*0.75)},256,Math.min(1024,fl*20));
   return aptCache[k]=new THREE.MeshLambertMaterial({map:t})}
-for(const side of [1,-1]){let s=30+rnd()*60;while(s<LEN-20){if(!SIGS.some(g=>Math.abs(s-g.s)<40)){const fl=12+Math.floor(rnd()*14),m=aptMat(fl,100+Math.floor(rnd()*12)+1);
-    building(s,side,30+rnd()*18,13,fl*0.88,{rec:RB,clr:10,mat:m,shop:false,d0:eSide(side,s)+44+rnd()*70})}
-  s+=70+rnd()*70}}
 /* 산 */
 {let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const p of P){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);z0=Math.min(z0,p.z);z1=Math.max(z1,p.z)}
   const cx=(x0+x1)/2,cz=(z0+z1)/2,R0=Math.hypot(x1-x0,z1-z0)/2,cols=[0x7d8f86,0x8597a0,0x74887c,0x8d9ca6];
@@ -642,23 +645,6 @@ for(const side of [1,-1]){let s=30+rnd()*60;while(s<LEN-20){if(!SIGS.some(g=>Mat
     if(!farFromRoute(cx+Math.cos(a)*r,cz+Math.sin(a)*r,rad+500))continue;
     const m=new THREE.Mesh(new THREE.ConeGeometry(rad,h,7,1),new THREE.MeshBasicMaterial({color:pick(cols),fog:false}));
     m.position.set(cx+Math.cos(a)*r,h/2-6,cz+Math.sin(a)*r);m.rotation.y=rnd()*3;scene.add(m)}}
-/* 가로수·전봇대·가로등 */
-{const trunk=[],br=[],ever=[],pole=[],arm=[],lp=[],la=[],lh=[];const wires=[];
-  const tTrunk=new THREE.CylinderGeometry(0.12,0.2,4.2,6),tBr=new THREE.CylinderGeometry(0.04,0.08,2.4,4),tCone=new THREE.ConeGeometry(1.3,4.2,7);
-  for(const side of [1,-1])for(let s=6;s<LEN;s+=11+rnd()*3){if(SIGS.some(g=>Math.abs(s-g.s)<18)||BUS.some(b=>Math.abs(b.s-s)<8))continue;const [x,z]=W(s,side*(eSide(side,s)+4.0));if(!clearOfRoad(x,z,s,13))continue;
-    if(rnd()<0.18){ever.push(M4(x,2.6,z,0,1,1,1));trunk.push(M4(x,0.6,z,0,1,0.3,1));continue}
-    trunk.push(M4(x,2.1,z));for(let k=0;k<4;k++){const a=rnd()*6.28;br.push(M4(x+Math.cos(a)*0.5,4.6,z+Math.sin(a)*0.5,a,1,1,1,0,0.5+rnd()*0.3))}}
-  inst(tTrunk,lam(0x5e4b3c),trunk);inst(tBr,lam(0x6a5646),br);inst(tCone,lam(0x3f5b3a),ever);
-  const gPole=new THREE.CylinderGeometry(0.14,0.2,10,8),gArm=new THREE.BoxGeometry(2.2,0.12,0.12);let prev=null;
-  for(let s=8;s<LEN;s+=36){if(SIGS.some(g=>Math.abs(s-g.s)<14))continue;const q=at(s),[x,z]=W(s,eS(s)+3.3);if(!clearOfRoad(x,z,s,13)){prev=null;continue}pole.push(M4(x,5,z));const ry=Math.atan2(-q.nz,q.nx);arm.push(M4(x,9.3,z,ry));
-    const pts=[-0.9,0,0.9].map(o=>[x+q.nx*o,9.35,z+q.nz*o]);if(prev)for(let k=0;k<3;k++)wires.push(...prev[k],...pts[k]);prev=pts}
-  inst(gPole,lam(0x9b9a95),pole);inst(gArm,lam(0x6f6e6a),arm);
-  const wg=new THREE.BufferGeometry();wg.setAttribute('position',new THREE.Float32BufferAttribute(wires,3));scene.add(new THREE.LineSegments(wg,new THREE.LineBasicMaterial({color:0x2a2a2a})));
-  const gLp=new THREE.CylinderGeometry(0.09,0.13,9,6),gLa=new THREE.BoxGeometry(2.6,0.1,0.1),gLh=new THREE.BoxGeometry(0.7,0.18,0.35);
-  for(const side of [1,-1])for(let s=20+(side>0?0:22);s<LEN;s+=44){if(SIGS.some(g=>Math.abs(s-g.s)<14))continue;const q=at(s),e=eSide(side,s),[x,z]=W(s,side*(e+2.3)),ry=Math.atan2(-q.nz,q.nx);if(!clearOfRoad(x,z,s,13))continue;
-    lp.push(M4(x,4.5,z));const [ax,az]=W(s,side*(e+1.0));la.push(M4(ax,8.95,az,ry));const [hx,hz]=W(s,side*(e-0.2));lh.push(M4(hx,8.85,hz,ry))}
-  inst(gLp,lam(0x7c8187),lp);inst(gLa,lam(0x7c8187),la);inst(gLh,lam(0xdadad0),lh);
-}
 /* 버스정류장 */
 for(const b of BUS){const side=b.leg==='S'?1:-1,q=at(b.s),be=eSide(side,b.s),[x,z]=W(b.s,side*(be+3.5)),ry=Math.atan2(q.nx,q.nz);
   const grp=new THREE.Group();grp.position.set(x,0.16,z);grp.rotation.y=ry;
@@ -682,6 +668,209 @@ if(SPD)roadSign(SPD.a,SPD.leg,m50,1.1,1.1,2.6);
 for(let s=S0+300;s<LEN-60;s+=520){if(!inBox(s)&&!inZoneS(s)){roadSign(s,'S',m50,1.1,1.1,2.6);roadSign(s+40,'N',m50,1.1,1.1,2.6)}}
 /* 끝 방호벽 */
 for(const s of [1,LEN-1]){const q=at(s);const m=new THREE.Mesh(new THREE.BoxGeometry(24,1.0,0.6),lam(0xdedede));m.position.set(q.x,0.5,q.z);m.rotation.y=Math.atan2(q.tx,q.tz);scene.add(m)}
+
+/* ================= 실제 지도 데이터 (OpenStreetMap) ================= */
+// 옆길·건물·하천·녹지를 OpenStreetMap에서 받아 길가를 실제처럼 만든다 (한 번 받으면 이 브라우저에 30일 저장)
+const OSM_EP=['https://maps.mail.ru/osm/tools/overpass/api/interpreter','https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
+const OSM_KEY='dc-osm2-'+BASEID;
+const PG={},PGC=25;for(let i=0;i<=N;i++){const k=Math.floor(P[i].x/PGC)+','+Math.floor(P[i].z/PGC);(PG[k]=PG[k]||[]).push(i)}
+const PG2={},PGC2=100;for(let i=0;i<=N;i+=3){const k=Math.floor(P[i].x/PGC2)+','+Math.floor(P[i].z/PGC2);(PG2[k]=PG2[k]||[]).push(i)}
+function nearS(x,z){const cx=Math.floor(x/PGC),cz=Math.floor(z/PGC);let bi=-1,bd=1e18;
+  for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++){const L=PG[(cx+a)+','+(cz+b)];if(L)for(const i of L){const d=(P[i].x-x)**2+(P[i].z-z)**2;if(d<bd){bd=d;bi=i}}}
+  return bi<0?null:project(x,z,bi,3)}
+function routeDist(x,z){const cx=Math.floor(x/PGC2),cz=Math.floor(z/PGC2);let bd=1e18;
+  for(let a=-3;a<=3;a++)for(let b=-3;b<=3;b++){const L=PG2[(cx+a)+','+(cz+b)];if(L)for(const i of L){const d=(P[i].x-x)**2+(P[i].z-z)**2;if(d<bd)bd=d}}
+  return Math.sqrt(bd)}
+function osmBox(){let a=90,b=180,c=-90,d=-180;for(let i=0;i<=N;i+=5){const g=toGeo(P[i].x,P[i].z);a=Math.min(a,g[0]);c=Math.max(c,g[0]);b=Math.min(b,g[1]);d=Math.max(d,g[1])}
+  const p=0.0025;return [a-p,b-p*1.25,c+p,d+p*1.25].map(v=>v.toFixed(4)).join(',')}
+const SKIPHW=/^(footway|path|cycleway|steps|pedestrian|track|corridor|proposed|construction|bridleway|elevator|platform|bus_stop|raceway|abandoned|razed)$/;
+function osmCompact(j){const out={roads:[],bld:[],water:[],green:[]};
+  const pts=w=>{const a=[];for(const n of w.geometry||[]){const [x,z]=G2W([n.lat,n.lon]);a.push(Math.round(x*10)/10,Math.round(z*10)/10)}return a};
+  const near=(a,r)=>{for(let i=0;i<a.length;i+=2)if(routeDist(a[i],a[i+1])<r)return true;return false};
+  for(const w of j.elements||[]){if(w.type!=='way'||!w.geometry)continue;const t=w.tags||{};
+    if(t.highway){if(SKIPHW.test(t.highway)||t.area==='yes')continue;const a=pts(w);if(a.length>=4&&near(a,230))out.roads.push([t.highway,+(t.lanes||0)||0,t.oneway==='yes'?1:0,t.name||'',a]);continue}
+    if(t.building){const a=pts(w);if(a.length>=8&&near(a,210)){let lv=+(t['building:levels']||0)||0;if(!lv&&t.height)lv=Math.round(+t.height/3.2)||0;out.bld.push([t.building,lv,t.name||'',a.slice(0,-2)])}continue}
+    if(t.waterway){const a=pts(w);if(near(a,450))out.water.push([t.waterway,0,a]);continue}
+    if(t.natural==='water'){const a=pts(w);if(a.length>=8&&near(a,450))out.water.push(['area',1,a.slice(0,-2)]);continue}
+    if(t.natural==='wood'||t.landuse||t.leisure){const a=pts(w);if(a.length>=8&&near(a,260))out.green.push([t.natural==='wood'||t.landuse==='forest'?'forest':'grass',a.slice(0,-2)])}}
+  return out}
+async function loadOSM(st){if(window.__OSM_MOCK)return window.__OSM_MOCK({P,N,W,at,eS,eN,SIGS});
+  const bb=osmBox(),sig=bb+'|'+ORG.join(',');
+  try{const c=JSON.parse(localStorage.getItem(OSM_KEY)||'null');if(c&&c.sig===sig&&Date.now()-c.t<30*864e5&&c.d)return c.d}catch(e){}
+  const q='[out:json][timeout:50];(way["highway"]('+bb+');way["building"]('+bb+');way["waterway"~"^(river|stream|canal)$"]('+bb+');way["natural"~"^(water|wood)$"]('+bb+');way["landuse"~"^(grass|forest|meadow|recreation_ground|village_green)$"]('+bb+');way["leisure"="park"]('+bb+'););out tags geom;';
+  const T0=Date.now();
+  for(const ep of OSM_EP){const left=32000-(Date.now()-T0);if(left<3000)break;st('실제 지도 데이터 받는 중… ('+ep.split('/')[2]+')');
+    try{const ac=new AbortController(),to=setTimeout(()=>ac.abort(),Math.min(22000,left));
+      const r=await fetch(ep,{method:'POST',body:'data='+encodeURIComponent(q),signal:ac.signal});
+      if(!r.ok){clearTimeout(to);continue}const txt=await r.text();clearTimeout(to);if(txt[0]!=='{')continue;
+      const d=osmCompact(JSON.parse(txt));if(!d.roads.length)continue;
+      try{localStorage.setItem(OSM_KEY,JSON.stringify({sig,t:Date.now(),d}))}catch(e){}return d}catch(e){}}
+  return null}
+
+/* 충돌 확인용 격자 (옆길·건물·물·숲) */
+const OG={},OGC=20;
+const ogAdd=(x0,z0,x1,z1,item)=>{for(let a=Math.floor(x0/OGC);a<=Math.floor(x1/OGC);a++)for(let b=Math.floor(z0/OGC);b<=Math.floor(z1/OGC);b++){const k=a+','+b;(OG[k]=OG[k]||[]).push(item)}};
+function segD(x,z,s){const dx=s[2]-s[0],dz=s[3]-s[1],l2=dx*dx+dz*dz||1;let u=((x-s[0])*dx+(z-s[1])*dz)/l2;u=Math.max(0,Math.min(1,u));return Math.hypot(s[0]+dx*u-x,s[1]+dz*u-z)}
+function inPoly(x,z,p){let c=false;for(let i=0,j=p.length-2;i<p.length;j=i,i+=2){const xi=p[i],zi=p[i+1],xj=p[j],zj=p[j+1];if(((zi>z)!==(zj>z))&&(x<(xj-xi)*(z-zi)/(zj-zi||1e-9)+xi))c=!c}return c}
+function OB(x,z,r){const seen=new Set();for(let a=Math.floor((x-r)/OGC);a<=Math.floor((x+r)/OGC);a++)for(let b=Math.floor((z-r)/OGC);b<=Math.floor((z+r)/OGC);b++){const L=OG[a+','+b];if(!L)continue;
+    for(const it of L){if(seen.has(it))continue;seen.add(it);
+      if(it.seg){if(segD(x,z,it.seg)<it.seg[4]+r)return true}
+      else if(it.poly){if(x+r<it.x0||x-r>it.x1||z+r<it.z0||z-r>it.z1)continue;if(inPoly(x,z,it.poly))return true;
+        for(let i=0;i<it.poly.length;i+=2){const j=(i+2)%it.poly.length;if(segD(x,z,[it.poly[i],it.poly[i+1],it.poly[j],it.poly[j+1]])<r*0.8)return true}}}}
+  return false}
+const OSM={ok:false,bld:[],J:{1:[],'-1':[]}};
+const inJ=(side,s,pad)=>OSM.J[side].some(([a,b])=>s+pad>a&&s-pad<b);
+const ROADW={motorway:18,trunk:16,primary:14,secondary:12,tertiary:9,unclassified:6,residential:6,living_street:5,service:4.5,road:6};
+const roadW=(c,l)=>{const b=/_link$/.test(c)?6:(ROADW[c]||5);return l?Math.max(b*0.75,Math.min(26,l*3.1+1)):b};
+
+/* 외벽 무늬 (반복 타일) */
+const repTex=(draw,w,h,rw,rh)=>{const t=tex(draw,w,h);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1/rw,1/rh);return t};
+const wallTiles={};
+function wallMat(kind,ci){const k=kind+ci;if(wallTiles[k])return wallTiles[k];let t;
+  if(kind==='apt')t=repTex((g,w,h)=>{g.fillStyle=['#efede6','#e8e3d6','#f1efe9','#e3e6ea'][ci%4];g.fillRect(0,0,w,h);g.fillStyle='#9fb0bd';g.fillRect(10,18,108,58);g.fillStyle='rgba(255,255,255,.35)';g.fillRect(10,18,108,14);
+      g.fillStyle='#d8d4ca';g.fillRect(0,76,w,10);g.fillStyle='#b9b4aa';g.fillRect(64,18,3,58)},128,96,3,2.9);
+  else if(kind==='shop')t=repTex((g,w,h)=>{const cols=['#c8102e','#0a4ea2','#0b6b3a','#f39c12','#5b2c83','#e85d04','#1d3557','#2a9d8f'];
+      g.fillStyle='#d9d4cb';g.fillRect(0,0,w,h);for(let i=0;i<6;i++){const x=i*w/6;g.fillStyle=cols[(i*3+ci)%cols.length];g.fillRect(x+2,6,w/6-4,24);g.fillStyle='rgba(255,255,255,.85)';g.fillRect(x+12,14,w/6-24,8);
+        g.fillStyle='#26323a';g.fillRect(x+4,36,w/6-8,h-40);g.fillStyle='rgba(190,215,230,.28)';for(let k=0;k<3;k++)g.fillRect(x+10+k*(w/6-20)/3,40,3,h-48)}},768,96,36,4.2);
+  else{const wall=WALLS[ci%WALLS.length];t=repTex((g,w,h)=>{g.fillStyle=wall;g.fillRect(0,0,w,h);
+      for(let c=0;c<2;c++){const x=10+c*64;g.fillStyle='#41505b';g.fillRect(x,22,50,46);g.fillStyle='rgba(200,220,235,.35)';g.fillRect(x,22,50,12);g.fillStyle='rgba(0,0,0,.12)';g.fillRect(x,68,50,4)}
+      g.fillStyle='rgba(0,0,0,.07)';g.fillRect(0,0,w,3)},128,96,6,3.2)}
+  return wallTiles[k]=new THREE.MeshLambertMaterial({map:t})}
+const roofMats=[lam(0x8e8f8c),lam(0x7c8a86),lam(0x9a8f84),lam(0x6f7377)];
+
+function polyArea(p){let s=0;for(let i=0;i<p.length;i+=2){const j=(i+2)%p.length;s+=p[i]*p[j+1]-p[j]*p[i+1]}return Math.abs(s)/2}
+function extrude(poly,y0,h,mats){const sh=new THREE.Shape();for(let i=0;i<poly.length;i+=2){const v=new THREE.Vector2(poly[i],-poly[i+1]);i?sh.lineTo(v.x,v.y):sh.moveTo(v.x,v.y)}
+  const g=new THREE.ExtrudeGeometry(sh,{depth:h,bevelEnabled:false});const m=new THREE.Mesh(g,mats);m.rotation.x=-Math.PI/2;m.position.y=y0;scene.add(m);return m}
+function flatPoly(poly,y,mat){const sh=new THREE.Shape();for(let i=0;i<poly.length;i+=2){i?sh.lineTo(poly[i],-poly[i+1]):sh.moveTo(poly[i],-poly[i+1])}
+  const m=new THREE.Mesh(new THREE.ShapeGeometry(sh),mat);m.rotation.x=-Math.PI/2;m.position.y=y;scene.add(m);return m}
+function ribbon(arr,x1,z1,x2,z2,hw,y,ext){const dx=x2-x1,dz=z2-z1,L=Math.hypot(dx,dz)||1,ux=dx/L,uz=dz/L,nx=-uz*hw,nz=ux*hw,e=ext||0;
+  const ax=x1-ux*e,az=z1-uz*e,bx=x2+ux*e,bz=z2+uz*e;arr.push(ax+nx,y,az+nz,bx+nx,y,bz+nz,bx-nx,y,bz-nz,ax+nx,y,az+nz,bx-nx,y,bz-nz,ax-nx,y,az-nz)}
+
+/* 실제 건물에 간판 달기 */
+function bldFace(b){let best=null,bd=1e9;const p=b.poly;for(let i=0;i<p.length;i+=2){const j=(i+2)%p.length,mx=(p[i]+p[j])/2,mz=(p[i+1]+p[j+1])/2,len=Math.hypot(p[j]-p[i],p[j+1]-p[i+1]);if(len<4)continue;
+    const d=routeDist(mx,mz)-len*0.05;if(d<bd){bd=d;best={x1:p[i],z1:p[i+1],x2:p[j],z2:p[j+1],mx,mz,len}}}return best}
+function signOnBld(b,text,col,fg,big){const f=bldFace(b);if(!f)return false;const dx=f.x2-f.x1,dz=f.z2-f.z1,L=Math.hypot(dx,dz);let nx=-dz/L,nz=dx/L;
+  if(Math.hypot(b.cx-(f.mx+nx),b.cz-(f.mz+nz))<Math.hypot(b.cx-(f.mx-nx),b.cz-(f.mz-nz))){nx=-nx;nz=-nz}
+  const w=Math.min(L*0.82,big?26:15),h=big?3:1.7,y=big?Math.min(b.h-1.8,9.5):Math.min(b.h-1.1,4.6);
+  const m=new THREE.Mesh(pgeo,signMat(text,col,fg));m.scale.set(w,h,1);m.position.set(f.mx+nx*0.2,Math.max(2.4,y),f.mz+nz*0.2);m.rotation.y=Math.atan2(nx,nz);scene.add(m);b.signed=true;return true}
+function osmBldAt(x,z,r){let best=null,bd=r;for(const b of OSM.bld){if(x<b.x0-r||x>b.x1+r||z<b.z0-r||z>b.z1+r)continue;if(inPoly(x,z,b.poly))return b;
+    for(let i=0;i<b.poly.length;i+=2){const j=(i+2)%b.poly.length,d=segD(x,z,[b.poly[i],b.poly[i+1],b.poly[j],b.poly[j+1]]);if(d<bd){bd=d;best=b}}}return best}
+
+function buildOSM(d){const t0=performance.now();
+  /* 하천·녹지 */
+  const waterM=bas(0x6d8f9a),grassM=bas(0x8aa06a),forestM=bas(0x5e7a49);
+  const wr=[],gr=[];
+  for(const [kind,area,a] of d.water){if(area){flatPoly(a,0.004,waterM);let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let i=0;i<a.length;i+=2){x0=Math.min(x0,a[i]);x1=Math.max(x1,a[i]);z0=Math.min(z0,a[i+1]);z1=Math.max(z1,a[i+1])}ogAdd(x0,z0,x1,z1,{poly:a,x0,x1,z0,z1});continue}
+    const hw=kind==='river'?14:kind==='canal'?5:3.5;for(let i=0;i+3<a.length;i+=2){ribbon(wr,a[i],a[i+1],a[i+2],a[i+3],hw,0.005,hw*0.5);ribbon(gr,a[i],a[i+1],a[i+2],a[i+3],hw+9,0.003,hw*0.5);
+      const s=[a[i],a[i+1],a[i+2],a[i+3],hw+6];ogAdd(Math.min(s[0],s[2])-hw-6,Math.min(s[1],s[3])-hw-6,Math.max(s[0],s[2])+hw+6,Math.max(s[1],s[3])+hw+6,{seg:s})}}
+  if(gr.length)meshOf(gr,0x86a06a);if(wr.length)meshOf(wr,0x6d8f9a);
+  const ftr=[];
+  for(const [kind,a] of d.green){flatPoly(a,0.003,kind==='forest'?forestM:grassM);let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let i=0;i<a.length;i+=2){x0=Math.min(x0,a[i]);x1=Math.max(x1,a[i]);z0=Math.min(z0,a[i+1]);z1=Math.max(z1,a[i+1])}
+    ogAdd(x0,z0,x1,z1,{poly:a,x0,x1,z0,z1});
+    if(kind==='forest'){const n=Math.min(260,Math.floor(polyArea(a)/90));for(let k=0;k<n*3&&ftr.length<2400;k++){const x=x0+rnd()*(x1-x0),z=z0+rnd()*(z1-z0);if(!inPoly(x,z,a)||routeDist(x,z)>260)continue;const pr=nearS(x,z);if(pr&&Math.abs(pr.d)<eSide(pr.d>=0?1:-1,pr.s)+8)continue;const sc=0.8+rnd()*0.9;ftr.push(M4(x,3.4*sc,z,rnd()*6,sc*1.6,sc*1.3,sc*1.6))}}}
+  if(ftr.length)inst(new THREE.ConeGeometry(1.6,6.8,7),lam(0x4d6b3f),ftr);
+
+  /* 옆길 */
+  const rd=[],sw=[],cy=[];const segs=[];
+  for(const [cls,lanes,ow,name,a] of d.roads){const w=roadW(cls,lanes),hw=w/2,big=/^(primary|secondary|tertiary|trunk)$/.test(cls);
+    for(let i=0;i+3<a.length;i+=2){const x1=a[i],z1=a[i+1],x2=a[i+2],z2=a[i+3],dx=x2-x1,dz=z2-z1,L=Math.hypot(dx,dz);if(L<0.3)continue;
+      // 코스 도로와 같은 길(나란한 구간)은 건너뜀
+      const n=Math.max(1,Math.ceil(L/8));let skipAll=true;const parts=[];
+      for(let k=0;k<n;k++){const ax=x1+dx*k/n,az=z1+dz*k/n,bx=x1+dx*(k+1)/n,bz=z1+dz*(k+1)/n,mx=(ax+bx)/2,mz=(az+bz)/2,pr=nearS(mx,mz);
+        let on=false,nearC=false;if(pr){const e=eSide(pr.d>=0?1:-1,pr.s),par=Math.abs((dx*pr.q.tx+dz*pr.q.tz)/L);on=Math.abs(pr.d)<e+4&&par>0.8;nearC=Math.abs(pr.d)<e+hw+6}
+        parts.push({ax,az,bx,bz,on,nearC});if(!on)skipAll=false}
+      if(skipAll)continue;
+      for(const p of parts){if(p.on)continue;ribbon(rd,p.ax,p.az,p.bx,p.bz,hw,0.011,Math.min(hw,1.5));
+        const sg=[p.ax,p.az,p.bx,p.bz,hw+0.5];segs.push(sg);ogAdd(Math.min(p.ax,p.bx)-hw-2,Math.min(p.az,p.bz)-hw-2,Math.max(p.ax,p.bx)+hw+2,Math.max(p.az,p.bz)+hw+2,{seg:sg});
+        if(!p.nearC){if(cls!=='service'&&!/_link$/.test(cls)){const ux=(p.bx-p.ax),uz=(p.bz-p.az),l=Math.hypot(ux,uz)||1,nx=-uz/l,nz=ux/l;
+            for(const sd of [1,-1]){const o=sd*(hw+1.1);ribbon(sw,p.ax+nx*o,p.az+nz*o,p.bx+nx*o,p.bz+nz*o,1.1,0.12,0)}}
+          if(big&&!ow){ribbon(cy,p.ax,p.az,p.bx,p.bz,0.12,0.02,0)}}}}
+    // 코스 도로와 만나는 곳 → 그쪽 보도·가로수·건물 비우기
+    let prevIn=null;for(let i=0;i+3<a.length;i+=2){const x1=a[i],z1=a[i+1],x2=a[i+2],z2=a[i+3],L=Math.hypot(x2-x1,z2-z1),n=Math.max(1,Math.ceil(L/2));
+      for(let k=0;k<=n;k++){const x=x1+(x2-x1)*k/n,z=z1+(z2-z1)*k/n,pr=nearS(x,z);if(!pr){prevIn=false;continue}const side=pr.d>=0?1:-1,e=eSide(side,pr.s),inn=Math.abs(pr.d)<e+3;
+        if(prevIn!==null&&inn!==prevIn&&Math.abs(pr.d)<e+12){const par=Math.abs(((x2-x1)*pr.q.tx+(z2-z1)*pr.q.tz)/(L||1));if(par<0.75){const half=hw/Math.max(0.35,Math.sqrt(1-par*par))+2.2;OSM.J[side].push([pr.s-half,pr.s+half])}}
+        prevIn=inn}}}
+  meshOf(rd,0x55585d);if(sw.length)meshOf(sw,0xb4a69b);if(cy.length)meshOf(cy,0xf2b705);
+  for(const sd of [1,-1]){const L=OSM.J[sd].sort((p,q)=>p[0]-q[0]),o=[];for(const j of L){if(o.length&&j[0]<=o[o.length-1][1])o[o.length-1][1]=Math.max(o[o.length-1][1],j[1]);else o.push(j.slice())}
+    OSM.J[sd]=o.filter(([a,b])=>!SIGS.some(g=>Math.abs((a+b)/2-g.s)<16))}
+  /* 신호 교차로: 실제 옆길 방향에 맞춤 */
+  for(const g of SIGS){let best=null,bl=0;for(const sg of segs){if(segD(g.C.x,g.C.z,sg)>24)continue;const dx=sg[2]-sg[0],dz=sg[3]-sg[1],L=Math.hypot(dx,dz);if(Math.abs((dx*g.Tv.x+dz*g.Tv.z)/L)>0.6)continue;if(L>bl){bl=L;best={x:dx/L,z:dz/L,hw:sg[4]}}}
+    if(best){if(best.x*g.Nv.x+best.z*g.Nv.z<0){best.x=-best.x;best.z=-best.z}if(best.x*g.Nv.x+best.z*g.Nv.z>0.64){g.Nv={x:best.x,z:best.z}}g.xw=best.hw;drawCross(g,true)}else drawCross(g,false)}
+
+  /* 실제 건물 */
+  for(const [type,lv0,name,a] of d.bld){let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9,cx=0,cz=0;const n=a.length/2;
+    for(let i=0;i<a.length;i+=2){x0=Math.min(x0,a[i]);x1=Math.max(x1,a[i]);z0=Math.min(z0,a[i+1]);z1=Math.max(z1,a[i+1]);cx+=a[i];cz+=a[i+1]}cx/=n;cz/=n;
+    let bad=false;for(let i=0;i<a.length;i+=2){const pr=nearS(a[i],a[i+1]);if(pr&&Math.abs(pr.d)<eSide(pr.d>=0?1:-1,pr.s)+1.6){bad=true;break}}if(bad)continue;
+    const area=polyArea(a);if(area<12)continue;
+    let lv=lv0||({apartments:18,residential:4,commercial:4,retail:3,school:4,university:5,hospital:7,hotel:8,office:6,house:2,detached:2,church:3,warehouse:2,industrial:2,parking:4,train_station:3,kindergarten:2,public:4,government:4,garage:1,roof:1,service:1}[type]||(area>1500?5:area>500?4:3));
+    lv=Math.max(1,Math.min(45,lv));const apt=type==='apartments'||(lv>=10&&type!=='hospital'&&type!=='office'&&type!=='commercial');
+    const fh=apt?2.9:type==='warehouse'||type==='industrial'?4.5:3.3,h=type==='roof'?4:lv*fh,ci=Math.floor(rnd()*40);
+    const roof=roofMats[ci%4];
+    if(type==='roof'){const m=extrude(a,3.6,0.4,[lam(0xd0d2d4),lam(0xb8bcc0)]);}
+    else if(apt){extrude(a,0,h,[roof,wallMat('apt',ci)])}
+    else{const shop=/^(commercial|retail|yes|residential|mixed)$/.test(type)&&routeDist(cx,cz)<60&&lv>=2;
+      if(shop){extrude(a,0,4.2,[roof,wallMat('shop',ci)]);extrude(a,4.2,h-4.2,[roof,wallMat('o',ci)])}else extrude(a,0,h,[roof,wallMat('o',ci)])}
+    const b={poly:a,x0,x1,z0,z1,cx,cz,h,type,name,signed:false};OSM.bld.push(b);ogAdd(x0,z0,x1,z1,b);
+    if(name&&routeDist(cx,cz)<120)signOnBld(b,name.length>14?name.slice(0,14):name,type==='school'?'#2a9d8f':'#1d3557','#fff',area>1500)}
+  OSM.ok=true;console.log('OSM built',d.roads.length,'roads',OSM.bld.length,'bld',Math.round(performance.now()-t0)+'ms')}
+
+/* 길가 (보도·연석·건물 줄·아파트·가로수·전봇대·가로등) */
+function buildSide(){
+  const walk=[],curb=[],mfence=[];
+  for(const side of [1,-1]){const ex=boxes.concat(OSM.J[side]);for(const [a,b] of cut(0,LEN,ex)){if(side>0){band(walk,a,b,fS(1.7),fS(4.9),0.16);band(curb,a,b,fS(1.5),fS(1.7),0.17)}else{band(walk,a,b,fN(4.9),fN(1.7),0.16);band(curb,a,b,fN(1.7),fN(1.5),0.17)}}}
+  meshOf(walk,0xb4a69b,1);meshOf(curb,0xd9d6cf);
+  for(const L of LM){const s=L.s;if(s<5||s>LEN-5)continue;lmS.push([s-L.w/2-4,s+L.w/2+4,L.side]);
+  building(s,L.side,L.w,16,L.fl,{rec:SLM,force:true,sign:L.text,signCol:L.col,signFg:L.fg,signW:L.w*0.85,signH:2.1,signY:L.fl*3.3-1.6,shop:false,wi:6})}
+
+  for(const side of [1,-1]){let s=6;while(s<LEN-6){const w=9+rnd()*12;const c=s+w/2;
+  if(!avoid(c,side)&&!inJ(side,c,w/2+1.5)&&rnd()>0.06){const r=rnd();building(c,side,w,10+rnd()*8,r<0.15?2:r<0.55?3:r<0.85?4:r<0.95?5:7,{rec:RB})}
+  s+=w+0.6+rnd()*2}}
+
+  for(const side of [1,-1]){let s=30+rnd()*60;while(s<LEN-20){if(!SIGS.some(g=>Math.abs(s-g.s)<40)&&!inJ(side,s,26)){const fl=12+Math.floor(rnd()*14),m=aptMat(fl,100+Math.floor(rnd()*12)+1);
+    building(s,side,30+rnd()*18,13,fl*0.88,{rec:RB,clr:10,mat:m,shop:false,d0:eSide(side,s)+44+rnd()*70})}
+  s+=70+rnd()*70}}
+
+  sideFurniture();
+  /* 중앙분리 펜스 (왕복 4차로 이상) */
+  {const posts=[],rails=[];for(const [a,b] of cut(0,LEN,boxes.concat([[UZ[0]-6,UZ[1]+6]]).concat(SIGS.map(g=>[g.s-26,g.s+26])))){if(b-a<8)continue;
+      for(let s=a+2;s<b-2;s+=2.5){if(NLS(s)<2||NLN(s)<2)continue;const [x,z]=W(s,0);posts.push(M4(x,0.45,z))}
+      for(let s=a+2;s<b-4;s+=4){if(NLS(s)<2||NLN(s)<2)continue;const [x,z]=W(s+2,0),q=at(s+2);rails.push(M4(x,0.86,z,Math.atan2(q.tx,q.tz),1,1,1))}}
+    inst(new THREE.BoxGeometry(0.06,0.9,0.06),lam(0xe8e8e2),posts);inst(new THREE.BoxGeometry(0.04,0.05,4.05),lam(0xf2c200),rails)}
+}
+{const _b=building;building=function(s,side,w,dep,floors,opt){opt=opt||{};if(OSM.ok&&!opt.noOsm){const q=at(s),off=side*((opt.d0||eSide(side,s)+5.7)+dep/2),cx=q.x+q.nx*off,cz=q.z+q.nz*off;
+    if(OB(cx,cz,Math.max(w,dep)*0.5))return null}return _b(s,side,w,dep,floors,opt)}}
+/* 가로수·전봇대·가로등 */
+function sideFurniture(){const canG=[],canY=[],canO=[];const trunk=[],br=[],ever=[],pole=[],arm=[],lp=[],la=[],lh=[];const wires=[];
+  const tTrunk=new THREE.CylinderGeometry(0.12,0.2,4.2,6),tBr=new THREE.CylinderGeometry(0.04,0.08,2.4,4),tCone=new THREE.ConeGeometry(1.3,4.2,7);
+  for(const side of [1,-1])for(let s=6;s<LEN;s+=11+rnd()*3){if(SIGS.some(g=>Math.abs(s-g.s)<18)||BUS.some(b=>Math.abs(b.s-s)<8)||inJ(side,s,2.5))continue;const [x,z]=W(s,side*(eSide(side,s)+4.0));if(!clearOfRoad(x,z,s,13))continue;
+    if(rnd()<0.18){ever.push(M4(x,2.6,z,0,1,1,1));trunk.push(M4(x,0.6,z,0,1,0.3,1));continue}
+    trunk.push(M4(x,2.1,z));{const r_=rnd();if(r_<0.75){const sc=1.4+rnd()*0.9;(r_<0.35?canG:r_<0.6?canY:canO).push(M4(x,5.4+rnd()*0.6,z,rnd()*6,sc,sc*1.1,sc))}}for(let k=0;k<4;k++){const a=rnd()*6.28;br.push(M4(x+Math.cos(a)*0.5,4.6,z+Math.sin(a)*0.5,a,1,1,1,0,0.5+rnd()*0.3))}}
+  inst(tTrunk,lam(0x5e4b3c),trunk);{const cg=new THREE.IcosahedronGeometry(1.25,0);inst(cg,lam(0x6f8f4a),canG);inst(cg,lam(0xb9a43a),canY);inst(cg,lam(0xc07a3a),canO)}inst(tBr,lam(0x6a5646),br);inst(tCone,lam(0x3f5b3a),ever);
+  const gPole=new THREE.CylinderGeometry(0.14,0.2,10,8),gArm=new THREE.BoxGeometry(2.2,0.12,0.12);let prev=null;
+  for(let s=8;s<LEN;s+=36){if(SIGS.some(g=>Math.abs(s-g.s)<14)||inJ(1,s,1.5)){prev=null;continue}const q=at(s),[x,z]=W(s,eS(s)+3.3);if(!clearOfRoad(x,z,s,13)){prev=null;continue}pole.push(M4(x,5,z));const ry=Math.atan2(-q.nz,q.nx);arm.push(M4(x,9.3,z,ry));
+    const pts=[-0.9,0,0.9].map(o=>[x+q.nx*o,9.35,z+q.nz*o]);if(prev)for(let k=0;k<3;k++)wires.push(...prev[k],...pts[k]);prev=pts}
+  inst(gPole,lam(0x9b9a95),pole);inst(gArm,lam(0x6f6e6a),arm);
+  const wg=new THREE.BufferGeometry();wg.setAttribute('position',new THREE.Float32BufferAttribute(wires,3));scene.add(new THREE.LineSegments(wg,new THREE.LineBasicMaterial({color:0x2a2a2a})));
+  const gLp=new THREE.CylinderGeometry(0.09,0.13,9,6),gLa=new THREE.BoxGeometry(2.6,0.1,0.1),gLh=new THREE.BoxGeometry(0.7,0.18,0.35);
+  for(const side of [1,-1])for(let s=20+(side>0?0:22);s<LEN;s+=44){if(SIGS.some(g=>Math.abs(s-g.s)<14)||inJ(side,s,1.5))continue;const q=at(s),e=eSide(side,s),[x,z]=W(s,side*(e+2.3)),ry=Math.atan2(-q.nz,q.nx);if(!clearOfRoad(x,z,s,13))continue;
+    lp.push(M4(x,4.5,z));const [ax,az]=W(s,side*(e+1.0));la.push(M4(ax,8.95,az,ry));const [hx,hz]=W(s,side*(e-0.2));lh.push(M4(hx,8.85,hz,ry))}
+  inst(gLp,lam(0x7c8187),lp);inst(gLa,lam(0x7c8187),la);inst(gLh,lam(0xdadad0),lh);
+}
+
+/* 하늘 (구름) */
+{const st=tex((g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#4f86c4');gr.addColorStop(0.42,'#8db5dc');gr.addColorStop(0.5,'#c9dbe8');gr.addColorStop(1,'#c9dbe8');g.fillStyle=gr;g.fillRect(0,0,w,h);
+    let sd=5;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;for(let i=0;i<70;i++){const x=r()*w,y=h*0.12+r()*h*0.33,s=20+r()*70;for(let k=0;k<7;k++){const gx=x+(r()-0.5)*s*2.2,gy=y+(r()-0.5)*s*0.5,rr=s*(0.35+r()*0.5);
+      const rg=g.createRadialGradient(gx,gy,0,gx,gy,rr);rg.addColorStop(0,'rgba(255,255,255,.75)');rg.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=rg;g.beginPath();g.arc(gx,gy,rr,0,7);g.fill()}}},2048,512);
+  st.wrapS=THREE.RepeatWrapping;const sky=new THREE.Mesh(new THREE.SphereGeometry(3500,32,16,0,Math.PI*2,0,Math.PI*0.62),new THREE.MeshBasicMaterial({map:st,side:THREE.BackSide,fog:false,depthWrite:false}));
+  sky.renderOrder=-1;scene.add(sky);window.__sky=sky}
+/* 지도 받기 → 길가 만들기 */
+const SIDE_READY=(async()=>{const st=t=>{const e=$('osmSt');if(e)e.textContent=t};let d=null;
+  try{d=await loadOSM(st)}catch(e){d=null}
+  if(d){try{buildOSM(d);st('실제 지도 반영: 옆길 '+d.roads.length+'개 · 건물 '+OSM.bld.length+'채 (OpenStreetMap)')}catch(e){console.warn(e);st('지도 데이터를 그리다 문제가 생겨 기본 길가로 표시해요')}}
+  else st('실제 지도 데이터를 못 받아 기본 길가로 표시해요 (인터넷 연결 확인)');
+  for(const g of SIGS)if(g.xw==null&&!OSM.ok)drawCross(g,false);
+  try{buildSide()}catch(e){console.warn(e)}
+  window.__sideReady=true})();
 
 /* ================= 신호등 ================= */
 const glowTex=tex((g,w,h)=>{const r=g.createRadialGradient(64,64,0,64,64,64);r.addColorStop(0,'rgba(255,255,255,.95)');r.addColorStop(.3,'rgba(255,255,255,.35)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,w,h)},128,128);
@@ -1185,7 +1374,7 @@ async function loadPlaces(){const sig=BASEID+':'+COURSE.route.length+':'+COURSE.
     let done=0;const run=async()=>{while(jobs.length){const j=jobs.shift();try{await j()}catch(e){}done++;if(done%10===0)$('kcap').textContent='랜드마크 불러오는 중… '+got.size+'곳'}};
     await Promise.all([run(),run(),run(),run(),run()]);
     list=[...got.values()];try{localStorage.setItem(ck,JSON.stringify({sig,t:Date.now(),list}))}catch(e){}}
-  const placed=placeLandmarks(list);augmentSteps(placed);
+  await SIDE_READY;const placed=placeLandmarks(list);augmentSteps(placed);
   $('kcap').textContent='카카오맵 · 랜드마크 '+placed.length+'곳'}
 
 const aptNameCache={};
@@ -1214,7 +1403,7 @@ function placeLandmarks(list){const placed=[],occ={1:[],'-1':[]},occFar={1:[],'-
     const kind=/주유소/.test(p.cn)||p.c==='OL7'?'gas':/아파트/.test(p.cn)&&!/상가/.test(p.cn)?'apt':p.c==='MT1'?'mart':p.c==='SC4'?'school':'shop';
     if(kind==='apt'?dist>180:dist>55)continue;
     const prio=(br?3:0)+(kind==='gas'||kind==='mart'?3:0)+(p.c==='BK9'||kind==='school'||p.c==='PS3'||p.c==='PO3'?2:0)+(kind==='apt'?2:0)+(p.c==='CS2'?1:0)+(p.c==='HP8'?-1:0);
-    cand.push({p,s:pr.s,side,dist,br,kind,prio})}
+    cand.push({p,s:pr.s,side,dist,br,kind,prio,x,z})}
   cand.sort((a,b)=>b.prio-a.prio||a.dist-b.dist);
   const seen=new Set();
   for(const c of cand){const name=c.br?c.br.short:shortName(c.p.n),key=name+'|'+Math.round(c.s/60);if(seen.has(key))continue;
@@ -1226,9 +1415,14 @@ function placeLandmarks(list){const placed=[],occ={1:[],'-1':[]},occFar={1:[],'-
     list_.push([s-w/2-1,s+w/2+1]);seen.add(key);
     for(let i=RB.length-1;i>=0;i--){const r=RB[i];if(r.side===c.side&&r.far===(c.kind==='apt')&&r.s1>s-w/2-1&&r.s0<s+w/2+1){scene.remove(r.g);RB.splice(i,1)}}
     const col=c.br?c.br.col:c.p.c==='BK9'?'#1d3557':c.kind==='school'?'#2a9d8f':c.p.c==='PS3'?'#f39c12':c.p.c==='CS2'?'#5b2c83':c.p.c==='PO3'?'#0a4ea2':c.p.c==='HP8'?'#ffffff':'#264653',fg=c.br?c.br.fg:c.p.c==='HP8'?'#0a4ea2':'#fff';
-    if(c.kind==='gas')gasStation(s,c.side,{short:name,col,fg});
-    else if(c.kind==='apt'){const fl=15+Math.floor(rnd()*10);building(s,c.side,w,14,fl*0.88,{force:true,clr:10,mat:aptNameMat(name,fl),shop:false,d0:eSide(c.side,s)+Math.max(30,c.dist-5)})}
-    else{const fl=c.kind==='mart'?4:c.kind==='school'?4:2+Math.floor(rnd()*3);building(s,c.side,w,c.kind==='mart'?40:14,fl,{force:true,sign:name,signCol:col,signFg:fg,signW:w*0.88,signH:c.kind==='mart'?3:1.9,signY:Math.min(fl*3.3-1.2,c.kind==='mart'?9:4.6),shop:false,wi:6})}
+    let ok=true;const ob=OSM.ok&&c.kind!=='gas'?osmBldAt(c.x,c.z,c.kind==='apt'?25:9):null;
+    if(ob&&!ob.signed){signOnBld(ob,name,col,fg,c.kind==='mart'||c.kind==='apt')}
+    else if(c.kind==='gas')gasStation(s,c.side,{short:name,col,fg});
+    else{ok=false;for(const sh of [0,7,-7,14,-14,22,-22]){const s2=s+sh;if(s2-w/2<2||s2+w/2>LEN-2)continue;
+      if(c.kind==='apt'){const fl=15+Math.floor(rnd()*10);ok=!!building(s2,c.side,w,14,fl*0.88,{force:true,clr:10,mat:aptNameMat(name,fl),shop:false,d0:eSide(c.side,s2)+Math.max(30,c.dist-5)})}
+      else{const fl=c.kind==='mart'?4:c.kind==='school'?4:2+Math.floor(rnd()*3);ok=!!building(s2,c.side,w,c.kind==='mart'?40:14,fl,{force:true,sign:name,signCol:col,signFg:fg,signW:w*0.88,signH:c.kind==='mart'?3:1.9,signY:Math.min(fl*3.3-1.2,c.kind==='mart'?9:4.6),shop:false,wi:6})}
+      if(ok){s=s2;break}}}
+    if(!ok)continue;
     placed.push({s,side:c.side,name,kind:c.kind,prio:c.prio})}
   if(placed.filter(p=>p.kind!=='apt').length>=8)for(const r of SLM)scene.remove(r.g);
   return placed}
@@ -1237,7 +1431,7 @@ function augmentSteps(placed){for(const st of STEPS){if(!st.io)continue;const ri
     if(best){st.lm=best.name;st.io.t=st.text+' · '+best.name+' 부근';const a=st.ao[st.ao.length-1];if(a&&!/부근입니다/.test(a.t))a.t=a.t+' '+best.name+' 부근입니다.'}}}
 
 /* ================= 코스 편집기 (카카오 지도) ================= */
-{let st=null;try{st=localStorage.getItem(BASE.store)}catch(e){}$('cSrc').textContent=(st?'직접 편집한 코스(이 브라우저)':(window.COURSES&&window.COURSES[BASEID])||(BASEID==='A'&&window.COURSE_A)?'courses.js 파일':'기본값 (안내도에서 옮긴 대략 위치)')+(CD.base?' · '+CD.base+'코스와 같은 길을 반대로 달림':'')}
+{let st=null;try{st=localStorage.getItem(BASE.store)}catch(e){}$('cSrc').textContent=(st?'직접 편집한 코스(이 브라우저)':(window.COURSES&&window.COURSES[BASEID]&&window.COURSES[BASEID].v===2)?'courses.js 파일':'기본값 (실제 도로 데이터로 맞춘 경로)')+(CD.base?' · '+CD.base+'코스와 같은 길을 반대로 달림':'')}
 $('ctabs').innerHTML=Object.keys(CDEF).map(k=>'<button data-c="'+k+'" class="'+(k===CID?'on':'')+'">'+k+'코스</button>').join('');
 $('ctabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.c===CID)return;try{localStorage.setItem('dc-course-sel',b.dataset.c)}catch(_){}location.hash=b.dataset.c;location.reload()});
 $('ctitle').textContent='주행검정 '+CD.name+' 연습';document.title='도로주행 '+CD.name+' 연습';
@@ -1247,7 +1441,7 @@ const LL=g=>new kakao.maps.LatLng(g[0],g[1]),GG=ll=>[+ll.getLat().toFixed(6),+ll
 const gdist=(a,b)=>Math.hypot((a[0]-b[0])*MLAT,(a[1]-b[1])*MLNG);
 function dotImg(c,s){const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+s+'" height="'+s+'"><circle cx="'+s/2+'" cy="'+s/2+'" r="'+(s/2-2)+'" fill="'+c+'" stroke="#fff" stroke-width="2.5"/></svg>';
   return new kakao.maps.MarkerImage('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg),new kakao.maps.Size(s,s),{offset:new kakao.maps.Point(s/2,s/2)})}
-function edJson(){$('edJson').value='COURSES.'+BASEID+' = '+JSON.stringify(ed)+';'}
+function edJson(){$('edJson').value='COURSES.'+BASEID+' = '+JSON.stringify(Object.assign({v:2},ed))+';'}
 function showEdRv(ll){new kakao.maps.RoadviewClient().getNearestPanoId(ll,50,id=>{if(id){edRvV.setPanoId(id,ll);$('edMsg').textContent='이 지점 로드뷰 (50m 안 가장 가까운 사진)'}else $('edMsg').textContent='이 근처 50m 안에 로드뷰가 없어요'})}
 function lab(text,g,st){const o=new kakao.maps.CustomOverlay({map:edMap,position:LL(g),content:'<div class="klab'+(st?' st':'')+'">'+esc(text)+'</div>',yAnchor:2.1,zIndex:6});edLab.push(o);return o}
 function edDraw(){edV.forEach(m=>m.setMap(null));edKM.forEach(m=>m.setMap(null));edLab.forEach(o=>o.setMap(null));edV=[];edKM=[];edLab=[];if(edPoly)edPoly.setMap(null);
