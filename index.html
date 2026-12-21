@@ -95,12 +95,21 @@ body.rv-split #mL{width:clamp(80px,8vw,150px)}
 body.rv-split #touch{right:42vw}
 body.rv-split #toast{left:29vw}
 body.rv-split #mm,body.rv-split #rv{display:none}
-body.rv-split #side{width:150px;right:calc(42vw + 10px);top:calc(1.6vh + clamp(120px,14vw,260px)/3.2 + 16px)}
+body.rv-split #side{width:220px;right:calc(42vw + 10px);top:calc(1.6vh + clamp(120px,14vw,260px)/3.2 + 16px)}
 body.rv-split #rvwrap{position:fixed;right:0;top:0;width:42vw;height:100vh;aspect-ratio:auto;border-radius:0;border:0;border-left:4px solid #111;z-index:4;cursor:default}
 body.rv-split #rvcap{font-size:14px;left:10px;bottom:10px;padding:4px 10px}
 body.rv-split #rvMode{font-size:14px;left:10px;top:10px;min-height:40px;padding:6px 12px}
-body.kk #side{width:230px}
-body.kk #mm{width:124px;justify-self:end}
+body.kk #side{width:270px}
+body.kk.kmap #mm,body.kk.kmap #rv{display:none}
+body.kk #mL,body.kk #mR{top:61vh}
+#kmapw{position:relative;width:100%;aspect-ratio:1.3;border-radius:12px;overflow:hidden;border:3px solid #fff;background:#ddd;box-shadow:0 4px 16px rgba(0,0,0,.35)}
+#kmap{position:absolute;inset:0}
+#kcap{position:absolute;left:6px;bottom:6px;z-index:3;font-size:11px;background:rgba(0,0,0,.7);padding:2px 7px;border-radius:5px;pointer-events:none;max-width:calc(100% - 60px)}
+.kz{position:absolute;right:6px;bottom:6px;z-index:3;display:grid;gap:4px}
+.kz button{width:34px;height:34px;border-radius:8px;border:0;background:rgba(255,255,255,.92);color:#111;font-weight:900;font-size:18px}
+.kcar{width:30px;height:30px;transition:transform .15s linear}.kcar svg{width:100%;height:100%;display:block}
+.knext{background:#d7261e;color:#fff;font:700 11px 'Noto Sans KR',sans-serif;padding:2px 6px;border-radius:6px;white-space:nowrap;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+body.rv-split #kmapw{aspect-ratio:1}
 #toast{position:fixed;left:50%;top:24%;transform:translateX(-50%);display:grid;gap:6px;pointer-events:none;width:min(520px,92vw)}
 #toast div{background:rgba(215,38,30,.94);border-radius:10px;padding:9px 14px;font-weight:700;text-align:center;font-size:16px;box-shadow:0 6px 20px rgba(0,0,0,.35)}
 #toast div.ok{background:rgba(11,107,58,.94)}
@@ -111,6 +120,7 @@ body.kk #mm{width:124px;justify-self:end}
 <div id="side">
   <div class="box"><div id="score">100<small> 점</small></div><div id="clock">00:00 · 실격 없음</div></div>
   <div id="rvwrap" class="hide"><div id="rvbox"></div><div id="rvcap">카카오 로드뷰</div><button id="rvMode" type="button">화면 전환 (V)</button></div>
+  <div id="kmapw" class="hide"><div id="kmap"></div><div id="kcap">카카오맵</div><div class="kz"><button id="kzi" type="button" aria-label="지도 확대">＋</button><button id="kzo" type="button" aria-label="지도 축소">－</button></div></div>
   <canvas id="mm" width="124" height="150"></canvas>
   <a id="rv" href="https://map.kakao.com" target="_blank" rel="noopener">이 지점 로드뷰 ↗</a>
   <div id="tools"><button id="bPause">일시정지</button><button id="bRe">처음부터</button></div>
@@ -174,7 +184,7 @@ body.kk #mm{width:124px;justify-self:end}
           <tr><td>핸들</td><td>← → (또는 A D). 놓으면 속도에 따라 핸들이 돌아옵니다</td></tr>
           <tr><td>가속 / 브레이크</td><td>↑ / ↓ (또는 W / S). 브레이크를 떼면 천천히 굴러갑니다(D단)</td></tr>
           <tr><td>방향지시등</td><td>Q 왼쪽 · E 오른쪽 (다시 누르면 끔, 회전 후 자동 복귀)</td></tr>
-          <tr><td>기타</td><td>Esc 일시정지 · M 음성 켜고 끄기 · V 로드뷰 화면 전환(분할/크게/작게)</td></tr>
+          <tr><td>기타</td><td>Esc 일시정지 · M 음성 켜고 끄기 · V 로드뷰 켜기(분할/크게/끄기)</td></tr>
           <tr><td>휴대폰</td><td>가로 화면에서 화면 버튼</td></tr>
           <tr><td>USB 핸들</td><td>핸들·페달을 꽂고 오른쪽에서 축을 지정</td></tr>
         </table>
@@ -270,7 +280,7 @@ const $=id=>document.getElementById(id);
 $('loadMsg').textContent='';
 
 /* ================= 설정 ================= */
-const DEF={rvMode:'split',rv:true,kkey:'',range:900,ratio:15,kbRate:420,center:true,voice:true,traffic:1,exam:true,mir:true,steerAx:0,steerInv:false,thrAx:-1,thrRest:0,thrFull:1,brkAx:-1,brkRest:0,brkFull:1,btnL:-1,btnR:-1};
+const DEF={rvMode:'off',rv:true,kkey:'',range:900,ratio:15,kbRate:420,center:true,voice:true,traffic:1,exam:true,mir:true,steerAx:0,steerInv:false,thrAx:-1,thrRest:0,thrFull:1,brkAx:-1,brkRest:0,brkFull:1,btnL:-1,btnR:-1};
 let cfg=Object.assign({},DEF);
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('dc-a-cfg')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('dc-a-cfg',JSON.stringify(cfg))}catch(e){}};
@@ -549,21 +559,23 @@ const bgeo=new THREE.BoxGeometry(1,1,1),pgeo=new THREE.PlaneGeometry(1,1);
 function building(s,side,w,dep,floors,opt){opt=opt||{};const q=at(s),off=side*((opt.d0||eSide(side,s)+5.7)+dep/2),h=floors*3.3+(opt.extra||0);
   const wi=opt.wi!=null?opt.wi:Math.floor(rnd()*WALLS.length);const fm=opt.mat||facade(floors,wi,opt.shop!==false);
   const cx=q.x+q.nx*off,cz=q.z+q.nz*off;if(!opt.force&&!clearOfRoad(cx,cz,s,(opt.clr||0)+Math.max(w,dep)/2+15))return null;
-  const m=new THREE.Mesh(bgeo,[fm,fm,roofM,roofM,fm,fm]);m.scale.set(w,h,dep);m.position.set(cx,h/2,cz);m.rotation.y=Math.atan2(q.nx,q.nz);scene.add(m);
+  const G=new THREE.Group();scene.add(G);const m=new THREE.Mesh(bgeo,[fm,fm,roofM,roofM,fm,fm]);m.scale.set(w,h,dep);m.position.set(cx,h/2,cz);m.rotation.y=Math.atan2(q.nx,q.nz);G.add(m);
   const fx=cx-q.nx*side*(dep/2+0.14),fz=cz-q.nz*side*(dep/2+0.14),ry=Math.atan2(-side*q.nx,-side*q.nz);
-  const addSign=(text,col,y,sw,sh,fg)=>{const p=new THREE.Mesh(pgeo,signMat(text,col,fg));p.scale.set(sw,sh,1);p.position.set(fx,y,fz);p.rotation.y=ry;scene.add(p)};
+  const addSign=(text,col,y,sw,sh,fg)=>{const p=new THREE.Mesh(pgeo,signMat(text,col,fg));p.scale.set(sw,sh,1);p.position.set(fx,y,fz);p.rotation.y=ry;G.add(p)};
   if(opt.sign)addSign(opt.sign,opt.signCol||'#0b6b3a',opt.signY||Math.min(h-1,4.4),Math.min(w*0.9,opt.signW||14),opt.signH||1.6,opt.signFg);
   else if(opt.shop!==false){addSign(pick(SHOP),pick(SIGNC),3.95,Math.min(w*0.85,10),1.25);if(floors>2&&rnd()<0.7)addSign(pick(SHOP),pick(SIGNC),7.3,Math.min(w*0.7,8),1.1)}
-  return m}
+  if(opt.rec)opt.rec.push({s0:s-w/2,s1:s+w/2,side,g:G,far:!!opt.d0});
+  return G}
+const RB=[],SLM=[];
 /* 랜드마크 */
 const LM=(BASE.lm||[]).concat(CD.lm&&CD.base?CD.lm:[]).filter(l=>K[l[0]]||l[0]==='start').map(([k,off,side,text,col,fl,w,fg])=>({s:ks(k)+off,side,text,col,fl,w,fg}));
 const lmS=[];
 for(const L of LM){const s=L.s;if(s<5||s>LEN-5)continue;lmS.push([s-L.w/2-4,s+L.w/2+4,L.side]);
-  building(s,L.side,L.w,16,L.fl,{force:true,sign:L.text,signCol:L.col,signFg:L.fg,signW:L.w*0.85,signH:2.1,signY:L.fl*3.3-1.6,shop:false,wi:6})}
+  building(s,L.side,L.w,16,L.fl,{rec:SLM,force:true,sign:L.text,signCol:L.col,signFg:L.fg,signW:L.w*0.85,signH:2.1,signY:L.fl*3.3-1.6,shop:false,wi:6})}
 /* 상가 건물 줄 */
 const avoid=(s,side)=>SIGS.some(g=>Math.abs(s-g.s)<24)||lmS.some(([a,b,sd])=>sd===side&&s>a&&s<b)||BUS.some(b=>Math.abs(b.s-s)<9&&(b.leg==='S'?1:-1)===side);
 for(const side of [1,-1]){let s=6;while(s<LEN-6){const w=9+rnd()*12;const c=s+w/2;
-  if(!avoid(c,side)&&rnd()>0.06){const r=rnd();building(c,side,w,10+rnd()*8,r<0.15?2:r<0.55?3:r<0.85?4:r<0.95?5:7)}
+  if(!avoid(c,side)&&rnd()>0.06){const r=rnd();building(c,side,w,10+rnd()*8,r<0.15?2:r<0.55?3:r<0.85?4:r<0.95?5:7,{rec:RB})}
   s+=w+0.6+rnd()*2}}
 /* 아파트 */
 const aptCache={};
@@ -573,7 +585,7 @@ function aptMat(fl,n){const k=fl+'-'+n;if(aptCache[k])return aptCache[k];
     g.fillStyle='#e9e7e1';g.fillRect(0,0,w,FH*1.4);g.fillStyle='#3d6a9e';g.font='900 '+Math.floor(FH*1.1)+'px '+KF;g.textAlign='center';g.textBaseline='middle';g.fillText(n+'동',w/2,FH*0.75)},256,Math.min(1024,fl*20));
   return aptCache[k]=new THREE.MeshLambertMaterial({map:t})}
 for(const side of [1,-1]){let s=30+rnd()*60;while(s<LEN-20){if(!SIGS.some(g=>Math.abs(s-g.s)<40)){const fl=12+Math.floor(rnd()*14),m=aptMat(fl,100+Math.floor(rnd()*12)+1);
-    building(s,side,30+rnd()*18,13,fl*0.88,{clr:10,mat:m,shop:false,d0:eSide(side,s)+44+rnd()*70})}
+    building(s,side,30+rnd()*18,13,fl*0.88,{rec:RB,clr:10,mat:m,shop:false,d0:eSide(side,s)+44+rnd()*70})}
   s+=70+rnd()*70}}
 /* 산 */
 {const cx=P[N>>1].x,cz=P[N>>1].z,cols=[0x7d8f86,0x8597a0,0x74887c,0x8d9ca6];
@@ -836,7 +848,8 @@ if(SPD){const ca=cp(SPD.leg,SPD.a),cb=cp(SPD.leg,SPD.b);
   ins(ca,SPD.name+' · 40km/h 이상 (50 이하)');ann(ca-150,'잠시 후 '+SPD.name+'입니다.');ann(ca,'지시속도 구간 시작. 시속 40킬로까지 가속하세요. 50은 넘지 마세요.');
   chk(cb,()=>{say('지시속도 구간 종료.');if(car.maxZ<40)penalty('spd','지시속도 미달 (최고 '+Math.round(car.maxZ)+'km/h)',5);else toast('지시속도 통과 ('+Math.round(car.maxZ)+'km/h)','ok')})}
 for(const [leg,key,off,text,lane,voices] of CD.steps){if(key!=='start'&&!K[key])continue;const s=stepS(leg,key,off),c=cp(leg,s);
-  STEPS.push({leg,cp:c,lane,text});ins(c,text);for(const [d,t] of voices)ann(c-d,t);
+  ins(c,text);const io=INS[INS.length-1],ao=[];for(const [d,t] of voices){ann(c-d,t);ao.push(ANN[ANN.length-1])}
+  STEPS.push({leg,cp:c,lane,text,s,io,ao,off});
   if(lane)chk(c,()=>laneMust(lane,text.split(' · ')[0]))}
 ins(END_CP-10,CD.end.text);ann(END_CP-120,'잠시 후 종료 지점입니다. 오른쪽 방향지시등을 켜고 우측에 정차하세요.');
 INS.sort((a,b)=>a.cp-b.cp);STEPS.sort((a,b)=>a.cp-b.cp);
@@ -988,7 +1001,7 @@ function hud(dt){
     if(nx){$('nt').textContent=nx.t;$('nd').textContent=Math.max(0,Math.round(nx.cp-car.cp))+'m 앞'}
     else{$('nt').textContent=finished?'주행 종료':'코스 완료';$('nd').textContent=''}
     $('clock').textContent=fmt(tGame)+' · '+(dq.length?'실격 '+dq.length+'건':'실격 없음');
-    updRoadview();
+    updRoadview();updMiniMap();
     const [la,lo]=toGeo(car.x,car.z);$('rv').href='https://map.kakao.com/link/roadview/'+la.toFixed(6)+','+lo.toFixed(6);drawMap()}}
 function lamps(){for(const g of SIGS){const ph=phase(g,tGame),lp=LAMP[ph.k];
     for(const L of g.lamps)L.forEach((o,i)=>{o.m.color.setHex(lp[i]?(i===2?0xffffff:ON[i]):OFF[i]);if(i===2&&lp[i])o.m.color.setHex(0x9bffb8);o.gl.visible=!!lp[i]});
@@ -1031,7 +1044,7 @@ function frame(now){const dt=Math.min(0.05,(now-last)/1000);last=now;
 let KAKAO=false,rv=null,rvc=null,rvReady=false;const rvLast={x:1e9,z:1e9,t:-99,id:null};
 const kkey=()=>(cfg.kkey||window.KAKAO_KEY||'').trim();
 function loadKakao(key){return new Promise((res,rej)=>{if(window.kakao&&window.kakao.maps&&window.kakao.maps.load){window.kakao.maps.load(res);return}
-  const s=document.createElement('script');s.src='https://dapi.kakao.com/v2/maps/sdk.js?appkey='+encodeURIComponent(key)+'&autoload=false';
+  const s=document.createElement('script');s.src='https://dapi.kakao.com/v2/maps/sdk.js?appkey='+encodeURIComponent(key)+'&autoload=false&libraries=services';
   s.onload=()=>{try{window.kakao.maps.load(res)}catch(e){rej(e)}};s.onerror=()=>rej(new Error('load'));document.head.appendChild(s);setTimeout(()=>rej(new Error('timeout')),12000)})}
 async function initKakao(){const key=kkey();if(!key){$('kst').textContent='카카오맵 미연결 · JavaScript 키를 넣으면 로드뷰 미니뷰와 코스 편집이 켜져요';return}
   $('kst').textContent='카카오맵 불러오는 중…';
@@ -1039,20 +1052,112 @@ async function initKakao(){const key=kkey();if(!key){$('kst').textContent='카�
     $('rvwrap').classList.toggle('hide',!cfg.rv);
     rv=new kakao.maps.Roadview($('rvbox'));rvc=new kakao.maps.RoadviewClient();
     kakao.maps.event.addListener(rv,'init',()=>{rvReady=true});rvLast.x=1e9;applyRvMode();
+    try{initMiniMap()}catch(e){console.warn(e)}
+    loadPlaces().catch(e=>{console.warn(e);$('kcap').textContent='카카오맵 · 랜드마크를 못 불러왔어요'});
   }catch(e){$('kst').textContent='카카오맵을 불러오지 못했어요. GitHub 주소에서 열었는지, 키와 JavaScript SDK 도메인 등록을 확인하세요.'}}
 $('cKey').addEventListener('change',e=>{cfg.kkey=e.target.value.trim();save();if(!KAKAO)initKakao()});
 $('cRv').addEventListener('change',()=>{if(KAKAO){$('rvwrap').classList.toggle('hide',!cfg.rv);applyRvMode()}});
-const RVM=['split','big','mini'],RVL={split:'화면 전환 (V) · 분할',big:'화면 전환 (V) · 크게',mini:'화면 전환 (V) · 작게'};
-function applyRvMode(){const on=KAKAO&&cfg.rv,m=on?cfg.rvMode:'mini';document.body.classList.toggle('rv-split',on&&m==='split');document.body.classList.toggle('rv-big',on&&m==='big');
+const RVM=['off','split','big'],RVL={off:'로드뷰 (V)',split:'로드뷰 (V) · 분할',big:'로드뷰 (V) · 크게'};
+function applyRvMode(){if(!RVM.includes(cfg.rvMode))cfg.rvMode='off';const on=KAKAO&&cfg.rv&&cfg.rvMode!=='off',m=on?cfg.rvMode:'off';$('rvwrap').classList.toggle('hide',!on);document.body.classList.toggle('rv-split',on&&m==='split');document.body.classList.toggle('rv-big',on&&m==='big');
   $('rvMode').textContent=RVL[cfg.rvMode]||RVL.split;resize();setTimeout(()=>{resize();try{rv&&rv.relayout()}catch(e){}rvLast.x=1e9},80)}
 function cycleRv(){cfg.rvMode=RVM[(RVM.indexOf(cfg.rvMode)+1)%RVM.length];save();applyRvMode()}
 $('rvMode').addEventListener('click',e=>{e.stopPropagation();cycleRv()});
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;if(e.key==='v'||e.key==='V')cycleRv()});
 const bearing=()=>((Math.atan2(Math.cos(car.h),-Math.sin(car.h))*180/Math.PI)+360)%360;
-function updRoadview(){if(!KAKAO||!cfg.rv||!rv)return;const now=performance.now()/1000,moved=Math.hypot(car.x-rvLast.x,car.z-rvLast.z);
+function updRoadview(){if(!KAKAO||!cfg.rv||!rv||cfg.rvMode==='off')return;const now=performance.now()/1000,moved=Math.hypot(car.x-rvLast.x,car.z-rvLast.z);
   if(moved>12&&now-rvLast.t>0.8){rvLast.x=car.x;rvLast.z=car.z;rvLast.t=now;const [la,lo]=toGeo(car.x,car.z),pos=new kakao.maps.LatLng(la,lo);
     rvc.getNearestPanoId(pos,50,id=>{if(id){if(id!==rvLast.id){rvLast.id=id;rv.setPanoId(id,pos)}$('rvcap').textContent='카카오 로드뷰'}else $('rvcap').textContent='이 근처 로드뷰 없음'})}
   if(rvReady){try{rv.setViewpoint({pan:bearing(),tilt:0,zoom:0})}catch(e){}}}
+
+
+/* ================= 카카오 미니맵 + 실제 랜드마크 ================= */
+let kmap=null,kcar=null,knext=null,kLevel=3;
+const cpToLS=c=>{if(L0==='N')return ['N',START_S-c];const t=TURN_S-START_S;return c<=t?['S',START_S+c]:['N',NFROM-(c-t)]};
+function initMiniMap(){document.body.classList.add('kmap');$('kmapw').classList.remove('hide');
+  const g=toGeo(car.x,car.z);kmap=new kakao.maps.Map($('kmap'),{center:new kakao.maps.LatLng(g[0],g[1]),level:kLevel,draggable:false,scrollwheel:false,disableDoubleClickZoom:true});
+  new kakao.maps.Polyline({map:kmap,path:COURSE.route.map(r=>new kakao.maps.LatLng(r[0],r[1])),strokeWeight:8,strokeColor:'#d7261e',strokeOpacity:0.5});
+  kcar=new kakao.maps.CustomOverlay({map:kmap,position:new kakao.maps.LatLng(g[0],g[1]),zIndex:9,content:'<div id="kcarEl" class="kcar"><svg viewBox="-12 -12 24 24"><circle r="11" fill="rgba(10,78,162,.18)"/><path d="M0-10L7 8L0 4L-7 8Z" fill="#0a4ea2" stroke="#fff" stroke-width="2"/></svg></div>'});
+  knext=new kakao.maps.CustomOverlay({map:kmap,position:new kakao.maps.LatLng(g[0],g[1]),yAnchor:1.3,zIndex:8,content:'<div id="knextEl" class="knext">다음</div>'});
+  $('kzi').onclick=()=>{kLevel=Math.max(1,kLevel-1);kmap.setLevel(kLevel)};$('kzo').onclick=()=>{kLevel=Math.min(6,kLevel+1);kmap.setLevel(kLevel)};
+  addEventListener('resize',()=>{try{kmap.relayout()}catch(e){}})}
+function updMiniMap(){if(!kmap)return;const g=toGeo(car.x,car.z),ll=new kakao.maps.LatLng(g[0],g[1]);kmap.setCenter(ll);kcar.setPosition(ll);
+  const el=document.getElementById('kcarEl');if(el)el.style.transform='rotate('+bearing()+'deg)';
+  const nx=INS.find(c=>!c.done);if(nx){const [lg,s]=cpToLS(nx.cp),[x,z]=W(s,0),ng=toGeo(x,z);knext.setPosition(new kakao.maps.LatLng(ng[0],ng[1]));const e2=document.getElementById('knextEl');if(e2)e2.textContent=nx.t.split(' · ')[0]}}
+
+const BRANDS=[[/이마트\s?24/,'emart24','#ffcc00','#222'],[/이마트/,'이마트','#ffd400','#3b3b3b'],[/홈플러스/,'홈플러스','#e4002b','#fff'],[/롯데마트/,'롯데마트','#e60012','#fff'],[/하나로마트/,'농협하나로마트','#0a7c3e','#fff'],
+ [/농협|NH/,'NH농협','#0072bc','#fff'],[/GS25/,'GS25','#00a6e2','#fff'],[/^CU|씨유/,'CU','#6d2077','#a9d046'],[/세븐일레븐/,'7-ELEVEN','#008061','#fff'],[/파리바게뜨/,'PARIS BAGUETTE','#1b3c87','#fff'],[/뚜레쥬르/,'TOUS les JOURS','#00704a','#fff'],
+ [/스타벅스/,'STARBUCKS','#00704a','#fff'],[/아이나비/,'아이나비','#d7000f','#fff'],[/다이소/,'다이소','#e60012','#fff'],[/올리브영/,'올리브영','#9bc31c','#fff'],[/맥도날드/,"McDonald's",'#da291c','#ffc72c'],[/롯데리아/,'롯데리아','#e60012','#fff'],
+ [/GS칼텍스/,'GS칼텍스','#00a651','#fff'],[/SK에너지|SK주유소|SK 주유소/,'SK에너지','#ea002c','#fff'],[/S-?OIL|에쓰오일/,'S-OIL','#ffd200','#e60012'],[/현대오일뱅크/,'현대오일뱅크','#0050a0','#fff'],[/알뜰주유소/,'알뜰주유소','#0b6b3a','#fff'],
+ [/국민은행|KB/,'KB국민은행','#ffbc00','#5f5a52'],[/신한은행/,'신한은행','#0046ff','#fff'],[/우리은행/,'우리은행','#0067ac','#fff'],[/하나은행/,'하나은행','#008c8c','#fff'],[/기업은행|IBK/,'IBK기업은행','#0d4ea2','#fff'],[/새마을금고/,'MG새마을금고','#0068b7','#fff'],[/우체국/,'우체국','#e60012','#fff'],
+ [/쌍용|KG모빌리티|KGM/,'KG모빌리티(쌍용)','#2b2b2b','#fff'],[/현대자동차/,'HYUNDAI','#002c5f','#fff'],[/기아/,'KIA','#05141f','#fff'],[/노루페인트/,'노루페인트','#e30613','#fff'],[/크로바/,'크로바쇼핑','#e85d04','#fff'],[/식자재/,null,'#c8102e','#fff'],[/하남21세기/,'하남21세기 자동차운전학원','#0a4ea2','#fff']];
+const KW=['이마트','농협','하나로마트','GS25','CU','세븐일레븐','파리바게뜨','뚜레쥬르','스타벅스','아이나비','다이소','올리브영','맥도날드','롯데리아','쌍용자동차','노루페인트','크로바쇼핑','카페137','식자재마트','하남21세기','보건소','교육지원청','경기광주역','행정복지센터','주유소'];
+const CATS=['OL7','MT1','BK9','CS2','SC4','PS3','PO3','HP8'];
+function brandOf(n){for(const [re,short,col,fg] of BRANDS)if(re.test(n))return {short:short||n.replace(/\s*\S+점$/,'').slice(0,10),col,fg};return null}
+function shortName(n){n=n.replace(/\(.*?\)/g,'').trim();const parts=n.split(/\s+/);if(n.length>11&&parts.length>1)n=parts[0];return n.slice(0,12)}
+async function loadPlaces(){const sig=BASEID+':'+COURSE.route.length+':'+COURSE.route[0].join(',')+':'+COURSE.route[COURSE.route.length-1].join(','),ck='dc-lm-'+BASEID;
+  let cached=null;try{cached=JSON.parse(localStorage.getItem(ck)||'null')}catch(e){}
+  let list=null;if(cached&&cached.sig===sig&&Date.now()-cached.t<30*864e5)list=cached.list;
+  if(!list){$('kcap').textContent='랜드마크 불러오는 중…';const ps=new kakao.maps.services.Places(),OK=kakao.maps.services.Status.OK;
+    const got=new Map();const add=arr=>{for(const d of arr||[])if(!got.has(d.id))got.set(d.id,{n:d.place_name,c:d.category_group_code||'',cn:d.category_name||'',y:+d.y,x:+d.x})};
+    const jobs=[];const samples=[];for(let s=Math.max(0,S0-20);s<LEN;s+=420){const [x,z]=W(s,0);samples.push(toGeo(x,z))}
+    let cx=0,cy=0;COURSE.route.forEach(r=>{cy+=r[0];cx+=r[1]});cy/=COURSE.route.length;cx/=COURSE.route.length;
+    let rad=300;COURSE.route.forEach(r=>{rad=Math.max(rad,Math.hypot((r[0]-cy)*MLAT,(r[1]-cx)*MLNG)+400)});rad=Math.min(20000,Math.round(rad));
+    for(const g of samples)for(const c of CATS)jobs.push(()=>new Promise(r=>ps.categorySearch(c,(d,st)=>{if(st===OK)add(d);r()},{location:new kakao.maps.LatLng(g[0],g[1]),radius:320,size:15})));
+    for(const g of samples)jobs.push(()=>new Promise(r=>ps.keywordSearch('아파트',(d,st)=>{if(st===OK)add(d.filter(p=>/아파트/.test(p.category_name)));r()},{location:new kakao.maps.LatLng(g[0],g[1]),radius:450,size:15})));
+    for(const k of KW)for(const page of [1,2])jobs.push(()=>new Promise(r=>ps.keywordSearch(k,(d,st)=>{if(st===OK)add(d);r()},{location:new kakao.maps.LatLng(cy,cx),radius:rad,size:15,page})));
+    let done=0;const run=async()=>{while(jobs.length){const j=jobs.shift();try{await j()}catch(e){}done++;if(done%10===0)$('kcap').textContent='랜드마크 불러오는 중… '+got.size+'곳'}};
+    await Promise.all([run(),run(),run(),run(),run()]);
+    list=[...got.values()];try{localStorage.setItem(ck,JSON.stringify({sig,t:Date.now(),list}))}catch(e){}}
+  const placed=placeLandmarks(list);augmentSteps(placed);
+  $('kcap').textContent='카카오맵 · 랜드마크 '+placed.length+'곳'}
+
+const aptNameCache={};
+function aptNameMat(name,fl){const k=name+fl;if(aptNameCache[k])return aptNameCache[k];
+  const t=tex((g,w,h)=>{g.fillStyle='#efede7';g.fillRect(0,0,w,h);const FH=h/fl;
+    for(let f=1;f<fl;f++){const y=f*FH;g.fillStyle='#c9ced3';g.fillRect(0,y,w,FH*0.55);g.fillStyle='#8fa0ad';for(let x=6;x<w;x+=32)g.fillRect(x,y+2,24,FH*0.45)}
+    g.fillStyle='#e9e7e1';g.fillRect(0,0,w,FH*1.6);g.fillStyle='#1d3557';let fs=Math.floor(FH*1.1);g.font='900 '+fs+'px '+KF;while(g.measureText(name).width>w-16&&fs>10){fs--;g.font='900 '+fs+'px '+KF}
+    g.textAlign='center';g.textBaseline='middle';g.fillText(name,w/2,FH*0.8)},256,Math.min(1024,fl*20));
+  return aptNameCache[k]=new THREE.MeshLambertMaterial({map:t})}
+function gasStation(s,side,br){const q=at(s),e=eSide(side,s),G=new THREE.Group();scene.add(G);const ry=Math.atan2(q.nx,q.nz);
+  const P=(d,ds_)=>{const [x,z]=W(s+(ds_||0),side*d);return [x,z]};
+  const [cx,cz]=P(e+10);const can=new THREE.Mesh(bgeo,lam(0xf4f4f2));can.scale.set(18,0.7,10);can.position.set(cx,5.4,cz);can.rotation.y=ry;G.add(can);
+  const band_=new THREE.Mesh(bgeo,lam(new THREE.Color(br.col).getHex()));band_.scale.set(18.1,0.35,10.1);band_.position.set(cx,5.0,cz);band_.rotation.y=ry;G.add(band_);
+  for(const a of [-6,6])for(const b of [-3,3]){const [px,pz]=P(e+10+b,a);const pl=new THREE.Mesh(bgeo,lam(0xdedede));pl.scale.set(0.4,5,0.4);pl.position.set(px,2.5,pz);G.add(pl)}
+  for(const a of [-3.5,3.5]){const [px,pz]=P(e+10,a);const pu=new THREE.Mesh(bgeo,lam(new THREE.Color(br.col).getHex()));pu.scale.set(1.2,1.6,0.7);pu.position.set(px,0.8,pz);pu.rotation.y=ry;G.add(pu)}
+  const [kx,kz]=P(e+21);const ks_=new THREE.Mesh(bgeo,lam(0xe9e6df));ks_.scale.set(12,4,6);ks_.position.set(kx,2,kz);ks_.rotation.y=ry;G.add(ks_);
+  const sm=signMat(br.short,br.col,br.fg);const [sx,sz]=P(e+2.6,-9);
+  const pole=new THREE.Mesh(bgeo,lam(0x777777));pole.scale.set(0.3,4.5,0.3);pole.position.set(sx,2.25,sz);G.add(pole);
+  const pan=new THREE.Mesh(bgeo,[lam(0xdddddd),lam(0xdddddd),lam(0xdddddd),lam(0xdddddd),sm,sm]);pan.scale.set(0.4,1.4,3.6);pan.position.set(sx,5.2,sz);pan.rotation.y=Math.atan2(q.tx,q.tz)+Math.PI/2;
+  pan.scale.set(3.6,1.4,0.4);pan.rotation.y=Math.atan2(q.tx,q.tz)+0;G.add(pan);
+  const canSign=new THREE.Mesh(pgeo,sm);canSign.scale.set(8,0.8,1);const [fx,fz]=P(e+4.95);canSign.position.set(fx,5.4,fz);canSign.rotation.y=Math.atan2(-side*q.nx,-side*q.nz);G.add(canSign);
+  return G}
+function placeLandmarks(list){const placed=[],occ={1:[],'-1':[]},occFar={1:[],'-1':[]};
+  const cand=[];for(const p of list){const [x,z]=G2W([p.y,p.x]),pr=project(x,z,0,N);if(pr.s<4||pr.s>LEN-4)continue;
+    const side=pr.d>=0?1:-1,e=eSide(side,pr.s),dist=Math.abs(pr.d)-e,br=brandOf(p.n);
+    const kind=/주유소/.test(p.cn)||p.c==='OL7'?'gas':/아파트/.test(p.cn)&&!/상가/.test(p.cn)?'apt':p.c==='MT1'?'mart':p.c==='SC4'?'school':'shop';
+    if(kind==='apt'?dist>180:dist>55)continue;
+    const prio=(br?3:0)+(kind==='gas'||kind==='mart'?3:0)+(p.c==='BK9'||kind==='school'||p.c==='PS3'||p.c==='PO3'?2:0)+(kind==='apt'?2:0)+(p.c==='CS2'?1:0)+(p.c==='HP8'?-1:0);
+    cand.push({p,s:pr.s,side,dist,br,kind,prio})}
+  cand.sort((a,b)=>b.prio-a.prio||a.dist-b.dist);
+  const seen=new Set();
+  for(const c of cand){const name=c.br?c.br.short:shortName(c.p.n),key=name+'|'+Math.round(c.s/60);if(seen.has(key))continue;
+    const w=c.kind==='gas'?34:c.kind==='mart'?46:c.kind==='school'?36:c.kind==='apt'?40:c.p.c==='BK9'?18:14;
+    let s=c.s;const g=SIGS.find(g=>!g.noBuild&&Math.abs(s-g.s)<13+w/2);if(g)s=g.s+(s>=g.s?1:-1)*(13+w/2+1);
+    if(s-w/2<2||s+w/2>LEN-2)continue;
+    const list_=c.kind==='apt'?occFar[c.side]:occ[c.side];if(list_.some(([a,b])=>s+w/2>a&&s-w/2<b))continue;
+    if(c.kind!=='apt'&&placed.length>140)continue;
+    list_.push([s-w/2-1,s+w/2+1]);seen.add(key);
+    for(let i=RB.length-1;i>=0;i--){const r=RB[i];if(r.side===c.side&&r.far===(c.kind==='apt')&&r.s1>s-w/2-1&&r.s0<s+w/2+1){scene.remove(r.g);RB.splice(i,1)}}
+    const col=c.br?c.br.col:c.p.c==='BK9'?'#1d3557':c.kind==='school'?'#2a9d8f':c.p.c==='PS3'?'#f39c12':c.p.c==='CS2'?'#5b2c83':c.p.c==='PO3'?'#0a4ea2':c.p.c==='HP8'?'#ffffff':'#264653',fg=c.br?c.br.fg:c.p.c==='HP8'?'#0a4ea2':'#fff';
+    if(c.kind==='gas')gasStation(s,c.side,{short:name,col,fg});
+    else if(c.kind==='apt'){const fl=15+Math.floor(rnd()*10);building(s,c.side,w,14,fl*0.88,{force:true,clr:10,mat:aptNameMat(name,fl),shop:false,d0:eSide(c.side,s)+Math.max(30,c.dist-5)})}
+    else{const fl=c.kind==='mart'?4:c.kind==='school'?4:2+Math.floor(rnd()*3);building(s,c.side,w,c.kind==='mart'?40:14,fl,{force:true,sign:name,signCol:col,signFg:fg,signW:w*0.88,signH:c.kind==='mart'?3:1.9,signY:Math.min(fl*3.3-1.2,c.kind==='mart'?9:4.6),shop:false,wi:6})}
+    placed.push({s,side:c.side,name,kind:c.kind,prio:c.prio})}
+  if(placed.filter(p=>p.kind!=='apt').length>=8)for(const r of SLM)scene.remove(r.g);
+  return placed}
+function augmentSteps(placed){for(const st of STEPS){if(!st.io)continue;const right=st.leg==='S'?1:-1;let best=null,bs=1e9;
+    for(const p of placed){if(p.kind==='apt')continue;const ds=Math.abs(p.s-st.s);if(ds>70)continue;const sc=ds-p.prio*12-(p.side===right?8:0);if(sc<bs){bs=sc;best=p}}
+    if(best){st.lm=best.name;st.io.t=st.text+' · '+best.name+' 부근';const a=st.ao[st.ao.length-1];if(a&&!/부근입니다/.test(a.t))a.t=a.t+' '+best.name+' 부근입니다.'}}}
 
 /* ================= 코스 편집기 (카카오 지도) ================= */
 {let st=null;try{st=localStorage.getItem(BASE.store)}catch(e){}$('cSrc').textContent=(st?'직접 편집한 코스(이 브라우저)':(window.COURSES&&window.COURSES[BASEID])||(BASEID==='A'&&window.COURSE_A)?'courses.js 파일':'기본값 (안내도에서 옮긴 대략 위치)')+(CD.base?' · '+CD.base+'코스와 같은 길을 반대로 달림':'')}
